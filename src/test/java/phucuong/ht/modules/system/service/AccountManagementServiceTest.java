@@ -419,6 +419,9 @@ class AccountManagementServiceTest {
 
         var response = service.resetPassword("parish.admin", authentication);
 
+        verify(authorizationHelper).requireResetOwnedByActorScope(authentication, target);
+        verify(authorizationHelper, org.mockito.Mockito.never()).requireOwnedByActorScope(authentication, target);
+
         ArgumentCaptor<String> raw = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<java.time.OffsetDateTime> expiresAt = ArgumentCaptor.forClass(java.time.OffsetDateTime.class);
         verify(mailService).sendResetPassword(

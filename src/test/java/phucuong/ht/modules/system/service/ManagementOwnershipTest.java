@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import phucuong.ht.modules.auth.model.AuthUserDetails;
+import phucuong.ht.common.security.AccountScopeResolver;
 import phucuong.ht.modules.auth.repository.AccountRepository;
 
 import java.util.List;
@@ -35,6 +36,12 @@ class ManagementOwnershipTest {
         when(accounts.findHighestActiveRoleOrder(username)).thenReturn(tier);
     }
 
+    private void accountInDiocese(String username, UUID diocese, int tier) {
+        when(accounts.existsByUsername(username)).thenReturn(true);
+        when(accounts.findActiveDioceseIdByUsername(username)).thenReturn(Optional.ofNullable(diocese));
+        when(accounts.findHighestActiveRoleOrder(username)).thenReturn(tier);
+    }
+
     @Test
     void peerOfTheSameLevelInTheSameDeaneryOwnsEvenWhenBothAreLinkedThroughLeaders() {
         account("khang", DEANERY_A, 200);
@@ -59,5 +66,48 @@ class ManagementOwnershipTest {
         assertFalse(ManagementOwnership.isOwnedByActorScope(accounts, auth("khang"), "khang", "khang", "peer"));
         account("lonely", null, 200);
         assertFalse(ManagementOwnership.isOwnedByActorScope(accounts, auth("lonely", "system.account.manage.deanery"), "lonely", "lonely", "peer"));
+    }
+
+    @Test
+    void dioceseAdminCanResetAccountsCreatedByLowerTiersInOwnDioceseOnly() {
+        UUID dioceseA = UUID.randomUUID();
+        UUID dioceseB = UUID.randomUUID();
+        accountInDiocese("diocese-admin", dioceseA, 100);
+        accountInDiocese("deanery-creator", dioceseA, 200);
+        accountInDiocese("parish-creator", dioceseA, 300);
+        accountInDiocese("other-diocese-creator", dioceseB, 300);
+        accountInDiocese("higher-creator", dioceseA, 50);
+
+        assertTrue(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "diocese-admin", "diocese-admin",
+                "deanery-creator", AccountScopeResolver.Level.DIOCESE));
+        assertTrue(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "diocese-admin", "diocese-admin",
+                "parish-creator", AccountScopeResolver.Level.DIOCESE));
+        assertFalse(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "diocese-admin", "diocese-admin",
+                "other-diocese-creator", AccountScopeResolver.Level.DIOCESE));
+        assertFalse(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "diocese-admin", "diocese-admin",
+                "higher-creator", AccountScopeResolver.Level.DIOCESE));
+    }
+
+    @Test
+    void deaneryAdminCanResetAccountsCreatedByParishTierButNormalOwnershipStaysSameTier() {
+        account("khang", DEANERY_A, 200);
+        account("parish-admin", DEANERY_A, 300);
+
+        assertTrue(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "khang", "khang",
+                "parish-admin", AccountScopeResolver.Level.DEANERY));
+        assertFalse(ManagementOwnership.isOwnedByActorScope(accounts, deaneryAdmin, "khang", "khang",
+                "parish-admin"));
+    }
+
+    @Test
+    void resetResolvesLeaderIdRecordedAsCreator() {
+        UUID dioceseId = UUID.randomUUID();
+        UUID creatorLeaderId = UUID.randomUUID();
+        accountInDiocese("diocese-admin", dioceseId, 100);
+        accountInDiocese("deanery-creator", dioceseId, 200);
+        when(accounts.findActiveUsernamesByLeaderId(creatorLeaderId)).thenReturn(List.of("deanery-creator"));
+
+        assertTrue(ManagementOwnership.isOwnedByActorOrLowerScope(accounts, "diocese-admin", "diocese-admin",
+                creatorLeaderId.toString(), AccountScopeResolver.Level.DIOCESE));
     }
 }

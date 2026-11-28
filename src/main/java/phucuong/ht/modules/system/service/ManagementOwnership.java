@@ -26,6 +26,19 @@ final class ManagementOwnership {
      * (gắn trực tiếp hoặc qua giáo xứ / huynh trưởng), cùng cấp nghĩa là cùng bậc vai trò cao nhất.
      */
     static boolean isOwnedByActorScope(AccountRepository accountRepository, Authentication authentication, String actorUsername, String actorAuditActor, String createdBy) {
+        return isOwnedByActorScope(accountRepository, actorUsername, actorAuditActor, createdBy,
+                AccountScopeResolver.levelOf(authentication), false);
+    }
+
+    /** Chỉ dùng khi đặt lại mật khẩu: cấp trên được thao tác với tài khoản do cấp dưới cùng phạm vi tạo. */
+    static boolean isOwnedByActorOrLowerScope(AccountRepository accountRepository, String actorUsername,
+                                              String actorAuditActor, String createdBy, AccountScopeResolver.Level level) {
+        return isOwnedByActorScope(accountRepository, actorUsername, actorAuditActor, createdBy, level, true);
+    }
+
+    private static boolean isOwnedByActorScope(AccountRepository accountRepository, String actorUsername,
+                                               String actorAuditActor, String createdBy, AccountScopeResolver.Level level,
+                                               boolean includeLowerTiers) {
         if (createdBy == null || createdBy.isBlank()) {
             return false;
         }
@@ -36,16 +49,37 @@ final class ManagementOwnership {
         if (actorUsername == null || accountRepository == null) {
             return false;
         }
-        AccountScopeResolver.Level level = AccountScopeResolver.levelOf(authentication);
-        if (level == null || !accountRepository.existsByUsername(creator)) {
+        if (level == null) {
+            return false;
+        }
+        String creatorUsername = resolveCreatorUsername(accountRepository, creator, includeLowerTiers);
+        if (creatorUsername == null) {
             return false;
         }
         UUID actorUnit = unitAt(accountRepository, actorUsername, level);
         Integer actorTier = accountRepository.findHighestActiveRoleOrder(actorUsername);
+        Integer creatorTier = accountRepository.findHighestActiveRoleOrder(creatorUsername);
         return actorUnit != null
                 && actorTier != null
-                && actorUnit.equals(unitAt(accountRepository, creator, level))
-                && actorTier.equals(accountRepository.findHighestActiveRoleOrder(creator));
+                && actorUnit.equals(unitAt(accountRepository, creatorUsername, level))
+                && creatorTier != null
+                && (includeLowerTiers ? creatorTier >= actorTier : actorTier.equals(creatorTier));
+    }
+
+    private static String resolveCreatorUsername(AccountRepository accountRepository, String creator, boolean includeLowerTiers) {
+        if (accountRepository.existsByUsername(creator)) {
+            return creator;
+        }
+        if (!includeLowerTiers) {
+            return null;
+        }
+        try {
+            // Admin gắn Huynh Trưởng ghi leaderId vào created_by. Chỉ nhận một tài khoản đang hoạt động để tránh mơ hồ.
+            java.util.List<String> usernames = accountRepository.findActiveUsernamesByLeaderId(UUID.fromString(creator));
+            return usernames != null && usernames.size() == 1 ? usernames.getFirst() : null;
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private static UUID unitAt(AccountRepository accountRepository, String username, AccountScopeResolver.Level level) {
