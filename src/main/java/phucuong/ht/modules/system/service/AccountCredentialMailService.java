@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import phucuong.ht.common.exception.errorCode;
 import phucuong.ht.common.validation.CommonValidationHelper;
 import phucuong.ht.common.exception.ApiException;
+import phucuong.ht.common.mail.MailSiteLinks;
 
 @Slf4j
 @Service
@@ -18,6 +19,7 @@ public class AccountCredentialMailService {
 
     private final JavaMailSender mailSender;
     private final CommonValidationHelper validation;
+    private final MailSiteLinks siteLinks;
 
     @Value("${app.mail.from:${spring.mail.username:}}")
     private String from;
@@ -34,11 +36,12 @@ public class AccountCredentialMailService {
             if (from != null && !from.isBlank()) message.setFrom(from);
             message.setTo(recipientEmail);
             message.setSubject("Thông tin tài khoản hệ thống quản lí Huynh Trưởng");
-            message.setText("Xin chào " + displayName(recipientName) + ",\n\n"
+            message.setText(siteLinks.append("Xin chào " + displayName(recipientName) + ",\n\n"
                     + "Tài khoản của bạn đã được tạo.\n"
                     + "Tên đăng nhập: " + username + "\n"
                     + "Mật khẩu tạm thời: " + rawPassword + "\n\n"
-                    + "Vui lòng đăng nhập và đổi mật khẩu ngay. Không chia sẻ mật khẩu này với người khác.");
+                    + "Vui lòng đăng nhập và đổi mật khẩu ngay. Không chia sẻ mật khẩu này với người khác.",
+                    "Đăng nhập hệ thống", "/login"));
             mailSender.send(message);
         } catch (RuntimeException exception) {
             log.warn("Không gửi được email thông tin tài khoản {} tới {}", username, recipientEmail, exception);
@@ -64,14 +67,15 @@ public class AccountCredentialMailService {
             if (from != null && !from.isBlank()) message.setFrom(from);
             message.setTo(recipientEmail);
             message.setSubject("Mật khẩu tạm thời mới - Hệ thống quản lí Huynh Trưởng");
-            message.setText("Xin chào " + displayName(recipientName) + ",\n\n"
+            message.setText(siteLinks.append("Xin chào " + displayName(recipientName) + ",\n\n"
                     + "Quản trị viên " + actorUsername + " đã đặt lại mật khẩu tài khoản của bạn.\n"
                     + "Tên đăng nhập: " + username + "\n"
                     + "Mật khẩu tạm thời: " + rawPassword + "\n\n"
                     + "Mật khẩu này chỉ có hiệu lực đến " + expiresText + ". Hãy đăng nhập và đổi mật khẩu ngay; "
                     + "quá hạn bạn cần dùng chức năng Quên mật khẩu hoặc nhờ quản trị viên đặt lại.\n"
                     + "Mọi phiên đăng nhập cũ đã bị đăng xuất. Nếu không phải bạn yêu cầu, hãy liên hệ quản trị viên. "
-                    + "Không chia sẻ mật khẩu này với người khác.");
+                    + "Không chia sẻ mật khẩu này với người khác.",
+                    "Đăng nhập hệ thống", "/login"));
             mailSender.send(message);
         } catch (RuntimeException exception) {
             log.warn("Không gửi được email mật khẩu tạm của tài khoản {}", username, exception);
