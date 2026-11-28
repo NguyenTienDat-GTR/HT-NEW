@@ -42,14 +42,14 @@ public class ParishAccessEvaluator {
                 || hasAuthority(authentication, CREATE_DEANERY);
     }
 
-    // Đổi giáo xứ cha của giáo họ / giáo điểm: người có quyền tạo giáo xứ trong đúng phạm vi giáo hạt / giáo phận của đơn vị đó.
+    // Đổi giáo xứ cha hoặc nâng thành giáo xứ: quyền sửa cấp giáo phận / giáo hạt trong đúng phạm vi đơn vị.
     public boolean canChangeParent(Authentication authentication, UUID parishId) {
         if (hasRole(authentication, "SUPER_ADMIN")) {
             return false;
         }
-        return hasAuthority(authentication, CREATE_ALL)
-                || hasDioceseScopedAccess(authentication, parishId, CREATE_DIOCESE)
-                || hasDeaneryScopedAccess(authentication, parishId, CREATE_DEANERY);
+        return hasAuthority(authentication, UPDATE_ALL)
+                || hasDioceseScopedAccess(authentication, parishId, UPDATE_DIOCESE)
+                || hasDeaneryScopedAccess(authentication, parishId, UPDATE_DEANERY);
     }
 
     public boolean canList(Authentication authentication) {

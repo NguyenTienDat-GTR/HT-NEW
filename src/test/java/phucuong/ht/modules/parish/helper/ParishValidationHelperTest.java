@@ -74,7 +74,23 @@ class ParishValidationHelperTest {
         existingParish.setDeanery(deanery(deaneryId));
         when(parishRepository.existsByNameAndDeaneryIdAndIdNot("Phú Cường", deaneryId, parishId)).thenReturn(true);
 
-        ApiException exception = assertThrows(ApiException.class, () -> helper.validateUpdateNameUniqueness(parishId, "Phú Cường", existingParish));
+        ApiException exception = assertThrows(ApiException.class, () -> helper.validateUpdateNameUniqueness(parishId, "Phú Cường", null, existingParish));
+
+        assertEquals("Tên giáo xứ đã tồn tại trong giáo hạt", exception.getMessage());
+    }
+
+    @Test
+    void validateUpdateNameUniquenessShouldCheckTargetDeaneryWhenMoving() {
+        UUID parishId = UUID.randomUUID();
+        UUID currentDeaneryId = UUID.randomUUID();
+        UUID targetDeaneryId = UUID.randomUUID();
+        Parish existingParish = new Parish();
+        existingParish.setName("Phú Cường");
+        existingParish.setDeanery(deanery(currentDeaneryId));
+        when(parishRepository.existsByNameAndDeaneryIdAndIdNot("Phú Cường", targetDeaneryId, parishId)).thenReturn(true);
+
+        ApiException exception = assertThrows(ApiException.class, () ->
+                helper.validateUpdateNameUniqueness(parishId, null, targetDeaneryId, existingParish));
 
         assertEquals("Tên giáo xứ đã tồn tại trong giáo hạt", exception.getMessage());
     }

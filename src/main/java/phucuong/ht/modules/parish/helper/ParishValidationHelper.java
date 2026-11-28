@@ -97,14 +97,17 @@ public class ParishValidationHelper {
         }
     }
 
-    public void validateUpdateNameUniqueness(UUID id, String requestedName, Parish existingParish) {
-        if (!commonValidationHelper.isChanged(requestedName, existingParish.getName())) {
+    public void validateUpdateNameUniqueness(UUID id, String requestedName, UUID requestedDeaneryId, Parish existingParish) {
+        UUID currentDeaneryId = existingParish.getDeanery().getId();
+        UUID targetDeaneryId = requestedDeaneryId == null ? currentDeaneryId : requestedDeaneryId;
+        if (!commonValidationHelper.isChanged(requestedName, existingParish.getName())
+                && currentDeaneryId.equals(targetDeaneryId)) {
             return;
         }
 
         if (parishRepository.existsByNameAndDeaneryIdAndIdNot(
-                requestedName,
-                existingParish.getDeanery().getId(),
+                requestedName == null ? existingParish.getName() : requestedName,
+                targetDeaneryId,
                 id
         )) {
             throw commonValidationHelper.conflict("Tên giáo xứ đã tồn tại trong giáo hạt");
