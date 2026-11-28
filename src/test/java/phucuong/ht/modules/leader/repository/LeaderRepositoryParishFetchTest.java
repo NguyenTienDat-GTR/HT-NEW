@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import phucuong.ht.common.repository.BaseSearchRequest;
 import phucuong.ht.modules.deanery.model.entity.Deanery;
 import phucuong.ht.modules.diocese.model.entity.Diocese;
 import phucuong.ht.modules.leader.model.entity.Leader;
@@ -59,7 +60,7 @@ class LeaderRepositoryParishFetchTest {
     LeaderRepository repository;
 
     @Test
-    void subParishLeaderCanBeMappedAfterRepositoryQuery() {
+    void leaderProfileSearchCanMapSubParishAfterRepositoryQueries() {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         UUID leaderId = transaction.execute(status -> {
             Diocese diocese = new Diocese();
@@ -102,7 +103,19 @@ class LeaderRepositoryParishFetchTest {
             return leader.getId();
         });
 
-        Leader listResult = repository.findAllByIdsWithParish(java.util.List.of(leaderId)).getFirst();
+        BaseSearchRequest request = new BaseSearchRequest();
+        request.setSearch("Nguyễn An");
+        request.setSearchFields(java.util.List.of(
+                "lastName+firstName", "holyName", "email", "phoneNumber", "parish.name", "parish.deanery.name"
+        ));
+
+        org.springframework.data.domain.Page<Leader> searchResult = repository.findAll(request);
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(leaderId),
+                searchResult.getContent().stream().map(Leader::getId).toList());
+
+        Leader listResult = repository.findAllByIdsWithParish(
+                searchResult.getContent().stream().map(Leader::getId).toList()
+        ).getFirst();
         org.junit.jupiter.api.Assertions.assertEquals("Giáo họ con", ParishUnitNames.of(listResult.getParish()).subUnitName());
         Leader detailResult = repository.findByIdWithParish(leaderId).orElseThrow();
         org.junit.jupiter.api.Assertions.assertEquals("Giáo xứ mẹ", ParishUnitNames.of(detailResult.getParish()).parishName());

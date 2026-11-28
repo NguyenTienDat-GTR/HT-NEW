@@ -1833,5 +1833,5 @@ Ma trận endpoint (`endpoint-contract-matrix.psv`) hiện có 124 route.
 - Nối DB qua `cloudflared access tcp db.clead.io.vn` (secret `CF_ACCESS_*`), `pg_dump` 18; Drive qua rclone với remote dựng từ biến môi trường (secret `GDRIVE_RCLONE_TOKEN`), thư mục đích lấy từ secret `GDRIVE_FOLDER_ID`. Cần thêm secret `PROD_DB_PASSWORD`. Chi tiết, cách tạo token, chạy tay (`force`, `dry_run`): `docs/db-backup.md`. Không có migration.
 
 ## fix/account-candidate-search
-- Sửa lỗi 500 khi tìm huynh trưởng thuộc giáo họ/giáo điểm để tạo tài khoản: các truy vấn nạp huynh trưởng kèm giáo xứ nay nạp luôn `parentParish`, tránh `LazyInitializationException` khi dựng tên đơn vị sau khi transaction chỉ đọc đã đóng.
-- Tái hiện và kiểm tra hồi quy bằng `LeaderRepositoryParishFetchTest` trên PostgreSQL Testcontainers cho cả danh sách ứng viên và chi tiết huynh trưởng. Không có migration.
+- Sửa lỗi 500 khi tìm hồ sơ huynh trưởng thuộc giáo họ/giáo điểm, gồm danh sách hồ sơ và ô chọn để tạo tài khoản: các truy vấn nạp huynh trưởng kèm giáo xứ nay nạp luôn `parentParish`, tránh `LazyInitializationException` khi dựng tên đơn vị sau khi transaction chỉ đọc đã đóng.
+- Tái hiện và kiểm tra hồi quy bằng `LeaderRepositoryParishFetchTest` trên PostgreSQL Testcontainers cho tìm kiếm hồ sơ (`lastName+firstName`), danh sách ứng viên tạo tài khoản và chi tiết huynh trưởng. Không có migration.
