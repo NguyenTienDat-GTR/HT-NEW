@@ -858,6 +858,29 @@ class CourseParticipationServiceTest {
     }
 
     @Test
+    void scoreAssessmentUsesPassingScoreEvenWhenCertificateIsRejected() {
+        CourseParticipationService service = buildService();
+        TrainingCourse course = course("L2", UnitType.DIOCESE);
+        course.setPassingScore(BigDecimal.valueOf(5));
+        CourseParticipation participation = new CourseParticipation();
+        participation.setCourse(course);
+        participation.setTotalScore(BigDecimal.valueOf(8));
+        var finalResult = phucuong.ht.modules.training.enums.CourseFinalResult.FAILED;
+        participation.setFinalResult(finalResult);
+        participation.setApprovalStatus(WorkflowApprovalStatus.APPROVED);
+        when(courseParticipationRepository.findByIdWithLeaderAndCourse("cp-1")).thenReturn(Optional.of(participation));
+
+        participation.setCertificateApprovalStatus(WorkflowApprovalStatus.REJECTED);
+        var detail = service.findParticipantById("cp-1");
+        assertEquals(Boolean.TRUE, detail.getPassed());
+        assertEquals(BigDecimal.valueOf(8), detail.getTotalScore());
+        assertEquals(finalResult, detail.getFinalResult());
+
+        participation.setTotalScore(BigDecimal.valueOf(4));
+        assertEquals(Boolean.FALSE, service.findParticipantById("cp-1").getPassed());
+    }
+
+    @Test
     void yearsActiveShouldBeCountedFromTheYearTheRequiredLevelWasReached() {
         TrainingCourseType prerequisite = new TrainingCourseType();
         prerequisite.setTypeCode("L1");

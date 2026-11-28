@@ -1050,6 +1050,7 @@ public class CourseParticipationService {
                 .passingScore(participation.getCourse() == null || !showScores ? null : participation.getCourse().getPassingScore())
                 .passed(participation.getCourse() != null
                         && participation.getTotalScore() != null
+                        && participation.getCourse().getPassingScore() != null
                         && participation.getTotalScore().compareTo(participation.getCourse().getPassingScore()) >= 0)
                 .result(participation.getResult())
                 .review(participation.getReview())

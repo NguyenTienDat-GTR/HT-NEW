@@ -479,6 +479,9 @@ public class CertificateConfigService {
         if (certificate.getApprovalStatus() == WorkflowApprovalStatus.REVOKED) {
             throw validationHelper.conflict("Chứng nhận đã bị thu hồi nên không có bản xem trước");
         }
+        if (certificate.getApprovalStatus() == WorkflowApprovalStatus.REJECTED) {
+            throw validationHelper.conflict("Chứng nhận đã bị từ chối nên không có bản xem trước");
+        }
         TrainingCourse course = certificate.getCourse();
         String courseTypeCode = course != null && course.getCourseType() != null ? course.getCourseType().getTypeCode() : null;
         Optional<CertificateConfig> found = resolve(TextFolding.normalize(courseTypeCode), chainOf(course));
