@@ -143,22 +143,6 @@ class AccountManagementAuthorizationHelperTest {
     }
 
     @Test
-    void resetOwnershipShouldAllowAccountCreatedByLowerTierInOwnDiocese() {
-        UUID dioceseId = UUID.randomUUID();
-        actor("admin-diocese", "ADMIN_DIOCESE", AccountManagementAuthorizationHelper.RESET_PASSWORD_DIOCESE);
-        Account target = accountInDiocese("parish-admin", dioceseId);
-        target.setCreatedBy("deanery-creator");
-        when(accountRepository.existsByUsername("deanery-creator")).thenReturn(true);
-        when(accountRepository.findActiveDioceseIdByUsername("admin-diocese")).thenReturn(java.util.Optional.of(dioceseId));
-        when(accountRepository.findActiveDioceseIdByUsername("deanery-creator")).thenReturn(java.util.Optional.of(dioceseId));
-        when(accountRepository.findHighestActiveRoleOrder("admin-diocese")).thenReturn(100);
-        when(accountRepository.findHighestActiveRoleOrder("deanery-creator")).thenReturn(200);
-
-        assertDoesNotThrow(() -> helper.requireResetOwnedByActorScope(authentication, target));
-        assertThrows(ApiException.class, () -> helper.requireOwnedByActorScope(authentication, target));
-    }
-
-    @Test
     void requireCanResetPasswordShouldRejectTargetOutsideOwnDiocese() {
         actor("admin-diocese", "ADMIN_DIOCESE", AccountManagementAuthorizationHelper.RESET_PASSWORD_DIOCESE);
         Account target = accountInDiocese("other-deanery-admin", UUID.randomUUID());

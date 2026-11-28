@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import phucuong.ht.common.validation.CommonValidationHelper;
-import phucuong.ht.common.security.AccountScopeResolver;
 import phucuong.ht.modules.auth.model.AuthUserDetails;
 import phucuong.ht.modules.auth.repository.AccountRepository;
 import phucuong.ht.modules.auth.repository.AccountRoleRepository;
@@ -95,7 +94,7 @@ public class AccountManagementAuthorizationHelper {
     /**
      * Quyền đặt lại mật khẩu dùng quyền riêng system.account.reset_password.* (không suy ra từ quyền quản lý).
      * Không tự đặt lại mật khẩu của mình, không đặt lại SUPER_ADMIN; các cấp chỉ thao tác trong đúng phạm vi và
-     * trên tài khoản có vai trò không cao hơn mình. Người tạo cùng cấp hoặc cấp dưới được kiểm tra riêng.
+     * trên tài khoản có vai trò không cao hơn mình.
      */
     public void requireCanResetPassword(Authentication authentication, Account target) {
         if (currentUsername(authentication).equals(target.getUsername())) {
@@ -139,26 +138,6 @@ public class AccountManagementAuthorizationHelper {
         if (!ManagementOwnership.isOwnedByActorScope(accountRepository, authentication, username, username, target.getCreatedBy())
                 && !ManagementOwnership.isOwnedByActorScope(accountRepository, authentication, username, auditActor(authentication), target.getCreatedBy())) {
             throw validation.forbidden("Chỉ được thay đổi tài khoản do cấp của mình tạo");
-        }
-    }
-
-    public void requireResetOwnedByActorScope(Authentication authentication, Account target) {
-        if (hasRole(authentication, SUPER_ADMIN)) {
-            return;
-        }
-        AccountScopeResolver.Level level = hasAuthority(authentication, RESET_PASSWORD_DIOCESE)
-                ? AccountScopeResolver.Level.DIOCESE
-                : hasAuthority(authentication, RESET_PASSWORD_DEANERY)
-                    ? AccountScopeResolver.Level.DEANERY
-                    : hasAuthority(authentication, RESET_PASSWORD_PARISH)
-                        ? AccountScopeResolver.Level.PARISH : null;
-        if (level == null) {
-            throw validation.forbidden("Tài khoản hiện tại không có quyền đặt lại mật khẩu tài khoản");
-        }
-        String username = currentUsername(authentication);
-        if (!ManagementOwnership.isOwnedByActorOrLowerScope(accountRepository, username, auditActor(authentication),
-                target.getCreatedBy(), level)) {
-            throw validation.forbidden("Chỉ được đặt lại mật khẩu tài khoản do cấp mình hoặc cấp dưới tạo");
         }
     }
 
