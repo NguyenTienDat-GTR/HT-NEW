@@ -62,6 +62,7 @@ public class ParishService {
     private final ParishRepository parishRepository;
     private final ParishValidationHelper parishValidationHelper;
     private final ParishScopeHelper parishScopeHelper;
+    private final ParishAccessEvaluator parishAccessEvaluator;
     private final securityUtils securityUtils;
     private final AuditActorNameResolver auditActorNameResolver;
     @Autowired(required = false)
@@ -163,25 +164,68 @@ public class ParishService {
     @EvictCaches.Leaders
     @EvictCaches.Certificates
     @EvictCaches.ExecutiveAssignments
+    @Transactional
     public ParishResponse update(UUID id, ParishUpdateRequest request, Authentication authentication) {
         parishValidationHelper.validateUpdateInput(request);
         Parish existingParish = parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(id);
         toggleSupport.requireOperational(UnitType.PARISH, id);
         String auditActor = parishValidationHelper.getRequiredAuditActor(authentication);
-        parishValidationHelper.validateUpdateNameUniqueness(id, request.getName(), existingParish);
 
+        Deanery targetDeanery = null;
         if (request.getDeaneryId() != null) {
-            Deanery targetDeanery = parishValidationHelper.requireExistingDeaneryWithDiocese(request.getDeaneryId());
+            targetDeanery = parishValidationHelper.requireExistingDeaneryWithDiocese(request.getDeaneryId());
             toggleSupport.requireOperational(UnitType.DEANERY, targetDeanery.getId());
             parishScopeHelper.enforceDeaneryChangeScope(authentication, existingParish, targetDeanery);
         }
+        parishValidationHelper.validateUpdateNameUniqueness(id, request.getName(), request.getDeaneryId(), existingParish);
+        ParishUnitType currentType = existingParish.getUnitType();
+        ParishUnitType requestedType = request.getUnitType();
+        boolean promote = requestedType == ParishUnitType.PARISH && currentType != ParishUnitType.PARISH;
+        if (requestedType != null && requestedType != currentType && !promote) {
+            throw commonValidationError("Không thể chuyển giáo xứ thành giáo họ / giáo điểm hoặc đổi giữa giáo họ và giáo điểm");
+        }
+        if (request.getParentParishId() != null && (promote || currentType == ParishUnitType.PARISH)) {
+            throw commonValidationError("Giáo xứ không có giáo xứ cha");
+        }
+        UUID currentParentId = existingParish.getParentParish() == null ? null : existingParish.getParentParish().getId();
+        boolean changeParent = request.getParentParishId() != null && !request.getParentParishId().equals(currentParentId);
+        if (promote || changeParent) {
+            if (!parishAccessEvaluator.canChangeParent(authentication, id)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, errorCode.ACCESS_DENIED, "Không có quyền thay đổi giáo xứ cha hoặc nâng thành giáo xứ");
+            }
+        }
+        UUID effectiveDeaneryId = targetDeanery == null ? existingParish.getDeanery().getId() : targetDeanery.getId();
+        boolean movingDeanery = !existingParish.getDeanery().getId().equals(effectiveDeaneryId);
+        if (currentType != ParishUnitType.PARISH && !promote && movingDeanery && request.getParentParishId() == null) {
+            throw commonValidationError("Cần chọn giáo xứ cha trong giáo hạt mới");
+        }
+        Parish parent = null;
+        if (changeParent || (movingDeanery && request.getParentParishId() != null)) {
+            ParishCreateRequest probe = new ParishCreateRequest();
+            probe.setParentParishId(request.getParentParishId());
+            parent = parishValidationHelper.resolveParent(probe, currentType, effectiveDeaneryId);
+            toggleSupport.requireOperational(UnitType.PARISH, parent.getId());
+        }
 
         try {
-            parishRepository.update(id, request, auditActor);
-            return toParishResponse(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(id));
+            Parish updated = parishRepository.update(id, request, auditActor);
+            if (targetDeanery != null) {
+                updated.setDeanery(targetDeanery);
+            }
+            if (promote) {
+                updated.setUnitType(ParishUnitType.PARISH);
+                updated.setParentParish(null);
+            } else if (parent != null) {
+                updated.setParentParish(parent);
+            }
+            return toParishResponse(updated);
         } catch (DataIntegrityViolationException exception) {
             throw new ApiException(HttpStatus.CONFLICT, errorCode.CONFLICT, "Dữ liệu giáo xứ bị trùng hoặc xung đột với dữ liệu hiện có");
         }
+    }
+
+    private ApiException commonValidationError(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, errorCode.VALIDATION_ERROR, message);
     }
 
     // Đổi giáo xứ cha của giáo họ / giáo điểm (cùng giáo hạt). Huynh trưởng và tài khoản vẫn gắn vào chính giáo họ / giáo điểm.

@@ -68,12 +68,12 @@ class ParishAccessEvaluatorTest {
     }
 
     @Test
-    void canChangeParentShouldAllowCreatorsInScopeOnly() {
+    void canChangeParentShouldAllowEditorsInScopeOnly() {
         UUID subUnitId = UUID.randomUUID();
         UUID dioceseId = UUID.randomUUID();
         UUID deaneryId = UUID.randomUUID();
-        Authentication dioceseAdmin = authentication("admin-dio", List.of("ADMIN_DIOCESE"), List.of(ParishAccessEvaluator.CREATE_DIOCESE));
-        Authentication deaneryAdmin = authentication("admin-dea", List.of("ADMIN_DEANERY"), List.of(ParishAccessEvaluator.CREATE_DEANERY));
+        Authentication dioceseAdmin = authentication("admin-dio", List.of("ADMIN_DIOCESE"), List.of(ParishAccessEvaluator.UPDATE_DIOCESE));
+        Authentication deaneryAdmin = authentication("admin-dea", List.of("ADMIN_DEANERY"), List.of(ParishAccessEvaluator.UPDATE_DEANERY));
         Authentication parishAdmin = authentication("admin-parish", List.of("ADMIN_PARISH"), List.of(ParishAccessEvaluator.READ_PARISH));
         when(accountRepository.findActiveDioceseIdByUsername("admin-dio")).thenReturn(Optional.of(dioceseId));
         when(parishRepository.findDioceseIdByParishId(subUnitId)).thenReturn(Optional.of(dioceseId));
@@ -83,6 +83,8 @@ class ParishAccessEvaluatorTest {
         assertTrue(parishAccessEvaluator.canChangeParent(dioceseAdmin, subUnitId));
         assertFalse(parishAccessEvaluator.canChangeParent(deaneryAdmin, subUnitId));
         assertFalse(parishAccessEvaluator.canChangeParent(parishAdmin, subUnitId));
+        when(parishRepository.findDeaneryIdByParishId(subUnitId)).thenReturn(Optional.of(deaneryId));
+        assertTrue(parishAccessEvaluator.canChangeParent(deaneryAdmin, subUnitId));
     }
 
     @Test

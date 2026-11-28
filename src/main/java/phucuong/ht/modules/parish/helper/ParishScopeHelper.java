@@ -64,7 +64,19 @@ public class ParishScopeHelper {
             return;
         }
 
-        throw commonValidationHelper.forbidden("Tài khoản hiện tại khoog có quyền thay đổi giáo hạt của giáo xứ");
+        if (securityUtils.hasAuthority(authentication, ParishAccessEvaluator.UPDATE_DIOCESE)) {
+            UUID activeDioceseId = getRequiredActiveDioceseId(authentication, ParishAccessEvaluator.UPDATE_DIOCESE);
+            UUID currentDioceseId = existingParish.getDeanery().getDiocese() == null
+                    ? null : existingParish.getDeanery().getDiocese().getId();
+            UUID targetDioceseId = targetDeanery.getDiocese() == null
+                    ? null : targetDeanery.getDiocese().getId();
+            if (activeDioceseId.equals(currentDioceseId) && activeDioceseId.equals(targetDioceseId)) {
+                return;
+            }
+            throw commonValidationHelper.forbidden("Không thể chuyển giáo xứ ngoài phạm vi giáo phận hiện tại");
+        }
+
+        throw commonValidationHelper.forbidden("Tài khoản hiện tại không có quyền thay đổi giáo hạt của giáo xứ");
     }
 
     public UUID getRequiredActiveDioceseId(Authentication authentication, String permissionCode) {

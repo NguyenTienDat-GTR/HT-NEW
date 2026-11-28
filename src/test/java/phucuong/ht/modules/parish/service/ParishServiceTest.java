@@ -20,6 +20,7 @@ import phucuong.ht.modules.diocese.model.entity.Diocese;
 import phucuong.ht.modules.parish.helper.ParishScopeHelper;
 import phucuong.ht.modules.parish.helper.ParishValidationHelper;
 import phucuong.ht.modules.parish.model.entity.Parish;
+import phucuong.ht.modules.parish.model.enums.ParishUnitType;
 import phucuong.ht.modules.parish.model.request.ParishCreateRequest;
 import phucuong.ht.modules.parish.model.request.ParishUpdateRequest;
 import phucuong.ht.modules.parish.model.response.ParishResponse;
@@ -49,6 +50,9 @@ class ParishServiceTest {
 
     @Mock
     private ParishScopeHelper parishScopeHelper;
+
+    @Mock
+    private ParishAccessEvaluator parishAccessEvaluator;
 
     @Mock
     private securityUtils securityUtils;
@@ -164,11 +168,7 @@ class ParishServiceTest {
         when(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(parishId)).thenReturn(existing, existing);
         when(parishValidationHelper.getRequiredAuditActor(authentication)).thenReturn("LEADER1");
         when(parishValidationHelper.requireExistingDeaneryWithDiocese(targetDeaneryId)).thenReturn(targetDeanery);
-        when(parishRepository.update(parishId, request, "LEADER1")).thenAnswer(invocation -> {
-            existing.setName("Updated");
-            existing.setDeanery(targetDeanery);
-            return existing;
-        });
+        when(parishRepository.update(parishId, request, "LEADER1")).thenReturn(existing);
 
         ParishResponse result = parishService.update(parishId, request, authentication);
 
@@ -198,6 +198,79 @@ class ParishServiceTest {
         ApiException exception = assertThrows(ApiException.class, () -> parishService.update(parishId, request, authentication));
 
         assertEquals("Bị cấm", exception.getMessage());
+    }
+
+    @Test
+    void updateShouldChangeParentWithinDeanery() {
+        UUID parishId = UUID.randomUUID();
+        UUID deaneryId = UUID.randomUUID();
+        UUID parentId = UUID.randomUUID();
+        Parish existing = parish(parishId, deanery(deaneryId, UUID.randomUUID()));
+        existing.setUnitType(ParishUnitType.GIAO_HO);
+        Parish parent = parish(parentId, existing.getDeanery());
+        ParishUpdateRequest request = new ParishUpdateRequest();
+        request.setParentParishId(parentId);
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+
+        when(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(parishId)).thenReturn(existing);
+        when(parishValidationHelper.getRequiredAuditActor(authentication)).thenReturn("LEADER1");
+        when(parishAccessEvaluator.canChangeParent(authentication, parishId)).thenReturn(true);
+        when(parishValidationHelper.resolveParent(any(ParishCreateRequest.class), org.mockito.Mockito.eq(ParishUnitType.GIAO_HO), org.mockito.Mockito.eq(deaneryId))).thenReturn(parent);
+        when(parishRepository.update(parishId, request, "LEADER1")).thenReturn(existing);
+
+        ParishResponse result = parishService.update(parishId, request, authentication);
+
+        assertEquals(parentId, result.getParentParishId());
+    }
+
+    @Test
+    void updateShouldPromoteSubunitAndClearParent() {
+        UUID parishId = UUID.randomUUID();
+        Parish existing = parish(parishId, deanery(UUID.randomUUID(), UUID.randomUUID()));
+        existing.setUnitType(ParishUnitType.GIAO_DIEM);
+        existing.setParentParish(parish(UUID.randomUUID(), existing.getDeanery()));
+        ParishUpdateRequest request = new ParishUpdateRequest();
+        request.setUnitType(ParishUnitType.PARISH);
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+
+        when(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(parishId)).thenReturn(existing);
+        when(parishValidationHelper.getRequiredAuditActor(authentication)).thenReturn("LEADER1");
+        when(parishAccessEvaluator.canChangeParent(authentication, parishId)).thenReturn(true);
+        when(parishRepository.update(parishId, request, "LEADER1")).thenReturn(existing);
+
+        ParishResponse result = parishService.update(parishId, request, authentication);
+
+        assertEquals(ParishUnitType.PARISH, result.getUnitType());
+        assertEquals(null, result.getParentParishId());
+    }
+
+    @Test
+    void updateShouldRejectPromotionWithoutParentManagementPermission() {
+        UUID parishId = UUID.randomUUID();
+        Parish existing = parish(parishId, deanery(UUID.randomUUID(), UUID.randomUUID()));
+        existing.setUnitType(ParishUnitType.GIAO_HO);
+        ParishUpdateRequest request = new ParishUpdateRequest();
+        request.setUnitType(ParishUnitType.PARISH);
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+
+        when(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(parishId)).thenReturn(existing);
+        when(parishValidationHelper.getRequiredAuditActor(authentication)).thenReturn("LEADER1");
+
+        assertThrows(ApiException.class, () -> parishService.update(parishId, request, authentication));
+    }
+
+    @Test
+    void updateShouldRejectConvertingParishBackToSubunit() {
+        UUID parishId = UUID.randomUUID();
+        Parish existing = parish(parishId, deanery(UUID.randomUUID(), UUID.randomUUID()));
+        ParishUpdateRequest request = new ParishUpdateRequest();
+        request.setUnitType(ParishUnitType.GIAO_HO);
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+
+        when(parishValidationHelper.requireExistingParishWithDeaneryAndDiocese(parishId)).thenReturn(existing);
+        when(parishValidationHelper.getRequiredAuditActor(authentication)).thenReturn("LEADER1");
+
+        assertThrows(ApiException.class, () -> parishService.update(parishId, request, authentication));
     }
 
     private Parish parish(UUID parishId, Deanery deanery) {
