@@ -107,9 +107,6 @@ public class AccountManagementAuthorizationHelper {
             if (!hasAuthority(authentication, RESET_PASSWORD_ALL)) {
                 throw validation.forbidden("Tài khoản hiện tại không có quyền đặt lại mật khẩu tài khoản");
             }
-            if (!ManagementOwnership.isSuperAdminOwned(target.getCreatedBy())) {
-                throw validation.forbidden("SUPER_ADMIN chỉ được đặt lại mật khẩu tài khoản do super-admin tạo");
-            }
             return;
         }
 

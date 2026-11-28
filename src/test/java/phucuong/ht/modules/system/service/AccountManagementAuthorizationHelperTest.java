@@ -165,7 +165,7 @@ class AccountManagementAuthorizationHelperTest {
     }
 
     @Test
-    void requireCanResetPasswordShouldRequireResetAllAndSuperAdminOwnershipForSuperAdmin() {
+    void requireCanResetPasswordShouldAllowSuperAdminWithResetAllRegardlessOfCreator() {
         actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
         Account owned = account("phucuongadmin");
         owned.setCreatedBy("super-admin");
@@ -173,7 +173,7 @@ class AccountManagementAuthorizationHelperTest {
         notOwned.setCreatedBy("another-admin");
 
         assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, owned));
-        assertThrows(ApiException.class, () -> helper.requireCanResetPassword(authentication, notOwned));
+        assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, notOwned));
     }
 
     @Test
