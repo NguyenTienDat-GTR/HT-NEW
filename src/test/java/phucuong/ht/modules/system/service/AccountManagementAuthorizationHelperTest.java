@@ -165,15 +165,24 @@ class AccountManagementAuthorizationHelperTest {
     }
 
     @Test
-    void requireCanResetPasswordShouldAllowSuperAdminWithResetAllRegardlessOfCreator() {
+    void requireCanResetPasswordShouldAllowSuperAdminOwnedOrUnitlessAccount() {
         actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
         Account owned = account("phucuongadmin");
         owned.setCreatedBy("super-admin");
-        Account notOwned = account("someone");
-        notOwned.setCreatedBy("another-admin");
+        Account unitless = account("system-operator");
+        unitless.setCreatedBy("another-admin");
 
         assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, owned));
-        assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, notOwned));
+        assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, unitless));
+    }
+
+    @Test
+    void requireCanResetPasswordShouldRejectDioceseAccountNotCreatedBySuperAdmin() {
+        actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
+        Account target = accountInDiocese("diocese-admin", UUID.randomUUID());
+        target.setCreatedBy("another-admin");
+
+        assertThrows(ApiException.class, () -> helper.requireCanResetPassword(authentication, target));
     }
 
     @Test
