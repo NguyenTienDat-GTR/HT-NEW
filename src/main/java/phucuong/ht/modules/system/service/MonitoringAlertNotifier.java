@@ -44,7 +44,7 @@ public class MonitoringAlertNotifier {
                                    JavaMailSender mailSender,
                                    @Value("${app.monitoring-alerts.cooldown-minutes:360}") long cooldownMinutes,
                                    @Value("${app.mail.from:${spring.mail.username:}}") String from,
-                                   @Value("${app.frontend.base-url:}") String frontendBaseUrl) {
+                                   @Value("${APP_FRONTEND_BASE_URL:}") String frontendBaseUrl) {
         this.monitoringService = monitoringService;
         this.recipients = recipients;
         this.redis = redis;
