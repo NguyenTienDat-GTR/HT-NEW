@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class CourseParticipationResponse {
     private String id;
     private UUID leaderId;
@@ -49,6 +49,10 @@ public class CourseParticipationResponse {
     private OffsetDateTime homeDeaneryApprovedAt;
     // Cấp hiện tại của huynh trưởng, cấp độ đạt được của loại khóa và cấp đạt được do người duyệt chọn (hồ sơ ngoại lệ).
     private String leaderLevel;
+    // Chỉ trả về trong API chi tiết hồ sơ; cùng nguồn lịch sử với trang huynh trưởng.
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private List<LevelHistory> leaderLevelHistory;
+    public record LevelHistory(String level, Integer year) {}
     private String courseResultingLevel;
     private String targetLevel;
     private OffsetDateTime parishSubmittedAt;

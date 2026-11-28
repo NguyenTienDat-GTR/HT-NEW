@@ -31,6 +31,7 @@ import phucuong.ht.modules.leaderLevel.service.LeaderLevelService;
 import phucuong.ht.modules.leaderLevel.service.LeaderLevelService.LevelOrder;
 import phucuong.ht.modules.parish.model.entity.Parish;
 import phucuong.ht.modules.parish.repository.ParishRepository;
+import phucuong.ht.modules.rankHistory.repository.RankHistoryRepository;
 import phucuong.ht.modules.training.ApprovalTransitionPolicy;
 import phucuong.ht.modules.training.CourseActivityGuard;
 import phucuong.ht.modules.training.TrainingWorkflowSupport;
@@ -77,6 +78,7 @@ public class CourseParticipationService {
     private final CertificateRealtimeNotifier certificateRealtimeNotifier;
     private final RegistrationSubmissionNotifier submissionNotifier;
     private final LeaderLevelService leaderLevelService;
+    private final RankHistoryRepository rankHistoryRepository;
     private final CourseActivityGuard courseActivityGuard;
     private final ParticipationEligibilityChecker eligibilityChecker;
     private final phucuong.ht.common.utils.AuditActorNameResolver auditActorNameResolver;
@@ -160,8 +162,19 @@ public class CourseParticipationService {
 
     @Transactional(readOnly = true)
     public CourseParticipationResponse findById(String participationId) {
-        return toResponse(courseParticipationRepository.findByIdWithLeaderAndCourse(participationId)
-                .orElseThrow(() -> commonValidationHelper.notFound("Không tìm thấy hồ sơ đào tạo: " + participationId)));
+        CourseParticipation participation = courseParticipationRepository.findByIdWithLeaderAndCourse(participationId)
+                .orElseThrow(() -> commonValidationHelper.notFound("Không tìm thấy hồ sơ đào tạo: " + participationId));
+        CourseParticipationResponse response = toResponse(participation);
+        if (participation.getLeader() == null) {
+            return response.toBuilder().leaderLevelHistory(List.of()).build();
+        }
+        return response.toBuilder()
+                .leaderLevelHistory(rankHistoryRepository.findAllByLeaderId(participation.getLeader().getId()).stream()
+                        .filter(history -> history.getNewLevel() != null && !history.getNewLevel().isBlank())
+                        .map(history -> new CourseParticipationResponse.LevelHistory(history.getNewLevel(),
+                                history.getPromotionDate() == null ? null : history.getPromotionDate().getYear()))
+                        .toList())
+                .build();
     }
 
     @EvictCaches.Courses
