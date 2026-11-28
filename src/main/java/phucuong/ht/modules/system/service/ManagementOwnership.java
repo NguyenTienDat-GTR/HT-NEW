@@ -20,6 +20,10 @@ final class ManagementOwnership {
         return createdBy != null && ("super-admin".equalsIgnoreCase(createdBy.trim()) || "system".equalsIgnoreCase(createdBy.trim()));
     }
 
+    static boolean isCreatedBySuperAdmin(String createdBy) {
+        return createdBy != null && "super-admin".equalsIgnoreCase(createdBy.trim());
+    }
+
     /**
      * Người tạo là chính tài khoản đang thao tác, hoặc là tài khoản cùng cấp trong cùng đơn vị
      * (cùng giáo phận / giáo hạt / giáo xứ). Cấp của người thao tác lấy từ quyền; đơn vị của hai bên suy ra từ phạm vi hiệu lực

@@ -94,7 +94,7 @@ public class AccountManagementAuthorizationHelper {
     /**
      * Quyền đặt lại mật khẩu dùng quyền riêng system.account.reset_password.* (không suy ra từ quyền quản lý).
      * Không tự đặt lại mật khẩu của mình, không đặt lại SUPER_ADMIN; các cấp chỉ thao tác trong đúng phạm vi và
-     * trên tài khoản có vai trò không cao hơn mình. Việc "do cấp mình tạo" kiểm tra thêm ở requireOwnedByActorScope.
+     * trên tài khoản có vai trò không cao hơn mình.
      */
     public void requireCanResetPassword(Authentication authentication, Account target) {
         if (currentUsername(authentication).equals(target.getUsername())) {
@@ -107,8 +107,11 @@ public class AccountManagementAuthorizationHelper {
             if (!hasAuthority(authentication, RESET_PASSWORD_ALL)) {
                 throw validation.forbidden("Tài khoản hiện tại không có quyền đặt lại mật khẩu tài khoản");
             }
-            if (!ManagementOwnership.isSuperAdminOwned(target.getCreatedBy())) {
-                throw validation.forbidden("SUPER_ADMIN chỉ được đặt lại mật khẩu tài khoản do super-admin tạo");
+            String createdBy = target.getCreatedBy();
+            boolean allowedCreator = ManagementOwnership.isCreatedBySuperAdmin(createdBy)
+                    || (createdBy != null && accountRepository.existsActiveUnitlessByUsername(createdBy.trim()));
+            if (!allowedCreator) {
+                throw validation.forbidden("SUPER_ADMIN chỉ được đặt lại mật khẩu tài khoản do super-admin hoặc tài khoản không thuộc giáo phận tạo");
             }
             return;
         }

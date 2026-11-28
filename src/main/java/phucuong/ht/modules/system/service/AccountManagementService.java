@@ -246,7 +246,6 @@ public class AccountManagementService {
         }
         requireAccountWritable(account.getUsername());
         authorizationHelper.requireCanResetPassword(authentication, account);
-        authorizationHelper.requireOwnedByActorScope(authentication, account);
 
         String email = emailResolver.resolve(account);
         if (email == null) {
