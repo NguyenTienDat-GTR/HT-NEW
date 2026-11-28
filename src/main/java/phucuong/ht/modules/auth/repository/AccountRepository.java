@@ -85,6 +85,18 @@ public interface AccountRepository extends JpaRepository<Account, String> {
 
     boolean existsByUsername(String username);
 
+    @Query("""
+            select count(a) > 0
+            from Account a
+            where lower(a.username) = lower(:username)
+              and a.status = true
+              and a.diocese is null
+              and a.deanery is null
+              and a.parish is null
+              and a.leader is null
+            """)
+    boolean existsActiveUnitlessByUsername(@Param("username") String username);
+
     boolean existsByLeaderId(UUID leaderId);
 
     @Query("select a.username from Account a where a.leader.id = :leaderId and a.status = true")

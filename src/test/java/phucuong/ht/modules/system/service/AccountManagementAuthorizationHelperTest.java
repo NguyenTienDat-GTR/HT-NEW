@@ -165,22 +165,32 @@ class AccountManagementAuthorizationHelperTest {
     }
 
     @Test
-    void requireCanResetPasswordShouldAllowSuperAdminOwnedOrUnitlessAccount() {
+    void requireCanResetPasswordShouldAllowAccountCreatedBySuperAdminOrUnitlessAccount() {
         actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
         Account owned = account("phucuongadmin");
         owned.setCreatedBy("super-admin");
-        Account unitless = account("system-operator");
-        unitless.setCreatedBy("another-admin");
+        Account createdByUnitless = accountInDiocese("diocese-admin", UUID.randomUUID());
+        createdByUnitless.setCreatedBy("all-operator");
+        when(accountRepository.existsActiveUnitlessByUsername("all-operator")).thenReturn(true);
 
         assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, owned));
-        assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, unitless));
+        assertDoesNotThrow(() -> helper.requireCanResetPassword(authentication, createdByUnitless));
     }
 
     @Test
-    void requireCanResetPasswordShouldRejectDioceseAccountNotCreatedBySuperAdmin() {
+    void requireCanResetPasswordShouldRejectAccountCreatedByDioceseAccount() {
         actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
         Account target = accountInDiocese("diocese-admin", UUID.randomUUID());
-        target.setCreatedBy("another-admin");
+        target.setCreatedBy("diocese-operator");
+
+        assertThrows(ApiException.class, () -> helper.requireCanResetPassword(authentication, target));
+    }
+
+    @Test
+    void requireCanResetPasswordShouldNotUseTargetUnitAsCreatorUnit() {
+        actor("root", "SUPER_ADMIN", AccountManagementAuthorizationHelper.RESET_PASSWORD_ALL);
+        Account target = account("unitless-target");
+        target.setCreatedBy("diocese-operator");
 
         assertThrows(ApiException.class, () -> helper.requireCanResetPassword(authentication, target));
     }
