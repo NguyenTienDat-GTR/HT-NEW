@@ -126,16 +126,55 @@ public class CertificateService {
         return codes;
     }
 
-    // Chứng nhận của một huynh trưởng (kể cả đã thu hồi), mới cấp nhất trước. Quyền kiểm tra ở controller theo phạm vi quản lý huynh trưởng.
+    // Chứng nhận của chính mình, mới cấp nhất trước.
     @Cacheable(cacheNames = CacheNames.CERTIFICATE_LIST, key = "@cacheScopeKeyHelper.detailKey(#authentication, 'leader-certificates:' + #leaderId)")
     public List<CertificateResponse> findByLeader(UUID leaderId, Authentication authentication) {
+        return new ArrayList<>(toResponses(certificateRepository.findAll(leaderCertificateRequest(leaderId)).getContent()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CertificateResponse> findForLeaderTab(UUID leaderId, Authentication authentication) {
+        boolean profileAccess = certificateAccessEvaluator.canReadLeaderCertificates(authentication, leaderId);
+        boolean managedLeader = !profileAccess && certificateAccessEvaluator.canReadManagedLeaderForCertificates(authentication, leaderId);
+        AccountScopeResolver.ScopeSet menuScopes = accountScopeResolver.scopes(authentication,
+                "training.certificate.read.diocese", "training.certificate.read.deanery", null);
+        if (!profileAccess && menuScopes.isEmpty()) {
+            throw commonValidationHelper.forbidden("Tài khoản hiện tại không có quyền xem chứng chỉ");
+        }
+
+        BaseSearchRequest request = leaderCertificateRequest(leaderId);
+        List<Certificate> visible = new ArrayList<>();
+        Page<Certificate> page;
+        do {
+            page = certificateRepository.findAll(request);
+            page.getContent().stream()
+                    .filter(certificateAccessEvaluator::isVisibleInLeaderProfile)
+                    .filter(certificate -> profileAccess || isInCertificateMenuScope(certificate.getCourse(), menuScopes)
+                            || (managedLeader && certificateAccessEvaluator.hasOwnerOrHigherScope(certificate)))
+                    .limit(BaseSearchRequest.MAX_PAGE_SIZE - visible.size())
+                    .forEach(visible::add);
+            request.setPage(request.getPage() + 1);
+        } while (visible.size() < BaseSearchRequest.MAX_PAGE_SIZE && page.hasNext());
+        return toResponses(visible);
+    }
+
+    private static boolean isInCertificateMenuScope(TrainingCourse course, AccountScopeResolver.ScopeSet scopes) {
+        if (course == null) {
+            return false;
+        }
+        UUID dioceseId = scopes.unitId(AccountScopeResolver.Level.DIOCESE);
+        UUID deaneryId = scopes.unitId(AccountScopeResolver.Level.DEANERY);
+        return (dioceseId != null && course.getDiocese() != null && dioceseId.equals(course.getDiocese().getId()))
+                || (deaneryId != null && course.getDeanery() != null && deaneryId.equals(course.getDeanery().getId()));
+    }
+
+    private static BaseSearchRequest leaderCertificateRequest(UUID leaderId) {
         BaseSearchRequest request = new BaseSearchRequest();
         request.setSize(BaseSearchRequest.MAX_PAGE_SIZE);
         request.setSortBy("issueDate");
         request.setSortDirection("DESC");
         request.setFilters(new LinkedHashMap<>(Map.of("leader.id", leaderId)));
-        // ArrayList (không phải List bất biến của Stream.toList): danh sách rỗng bất biến đọc lại từ cache Redis bị lỗi giải mã.
-        return new java.util.ArrayList<>(toResponses(certificateRepository.findAll(request).getContent()));
+        return request;
     }
 
     // Các năm cấp có chứng nhận thật trong phạm vi người xem (mới nhất trước), cho bộ lọc năm cấp:

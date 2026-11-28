@@ -17,9 +17,11 @@ import phucuong.ht.modules.certificate.config.model.response.CertificateConfigRe
 import phucuong.ht.modules.certificate.config.repository.CertificateConfigAssignmentRepository;
 import phucuong.ht.modules.certificate.config.repository.CertificateConfigRepository;
 import phucuong.ht.modules.certificate.config.security.CertificateConfigScopeResolver;
+import phucuong.ht.modules.certificate.model.entity.Certificate;
 import phucuong.ht.modules.certificate.repository.CertificateRepository;
 import phucuong.ht.modules.training.courseType.model.entity.TrainingCourseType;
 import phucuong.ht.modules.training.courseType.repository.TrainingCourseTypeRepository;
+import phucuong.ht.modules.training.enums.WorkflowApprovalStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +46,7 @@ class CertificateConfigLibraryTest {
     private CertificateConfigAssignmentRepository assignmentRepository;
     private TrainingCourseTypeRepository courseTypeRepository;
     private AccountRepository accountRepository;
+    private CertificateRepository certificateRepository;
     private CertificateConfigService service;
 
     private final Authentication superAdmin = new UsernamePasswordAuthenticationToken(
@@ -55,11 +58,12 @@ class CertificateConfigLibraryTest {
         assignmentRepository = mock(CertificateConfigAssignmentRepository.class);
         courseTypeRepository = mock(TrainingCourseTypeRepository.class);
         accountRepository = mock(AccountRepository.class);
+        certificateRepository = mock(CertificateRepository.class);
         securityUtils securityUtils = new securityUtils();
         CommonValidationHelper validationHelper = new CommonValidationHelper(securityUtils);
         CertificateConfigScopeResolver scopeResolver = new CertificateConfigScopeResolver(securityUtils, accountRepository, validationHelper);
         service = new CertificateConfigService(
-                configRepository, assignmentRepository, scopeResolver, mock(CertificateRepository.class),
+                configRepository, assignmentRepository, scopeResolver, certificateRepository,
                 courseTypeRepository, org.mockito.Mockito.mock(phucuong.ht.modules.training.courseType.security.CourseTypeDioceseGuard.class), null, validationHelper, securityUtils,
                 mock(phucuong.ht.modules.leaderLevel.service.LeaderLevelService.class),
                 mock(phucuong.ht.modules.training.courseParticipation.repository.CourseParticipationRepository.class),
@@ -95,6 +99,20 @@ class CertificateConfigLibraryTest {
         when(accountRepository.findActiveDioceseIdByUsername("dean")).thenReturn(Optional.of(dioceseId));
         return new UsernamePasswordAuthenticationToken(
                 "dean", null, List.of(() -> "training.certificate_config.update.deanery", () -> "training.certificate_config.delete.deanery"));
+    }
+
+    @Test
+    void rejectedAndRevokedCertificatesHaveNoPreview() {
+        Certificate certificate = new Certificate();
+        when(certificateRepository.findByCodeWithLeaderAndCourse("CN-01")).thenReturn(Optional.of(certificate));
+
+        certificate.setApprovalStatus(WorkflowApprovalStatus.REJECTED);
+        assertEquals("Chứng nhận đã bị từ chối nên không có bản xem trước",
+                assertThrows(ApiException.class, () -> service.preview("CN-01")).getMessage());
+
+        certificate.setApprovalStatus(WorkflowApprovalStatus.REVOKED);
+        assertEquals("Chứng nhận đã bị thu hồi nên không có bản xem trước",
+                assertThrows(ApiException.class, () -> service.preview("CN-01")).getMessage());
     }
 
     @Test

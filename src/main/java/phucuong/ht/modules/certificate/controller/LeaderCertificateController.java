@@ -15,8 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Chứng nhận của một huynh trưởng, xem trong hồ sơ huynh trưởng. Khác với danh sách ở menu Chứng nhận,
- * quyền này theo phạm vi quản lý huynh trưởng nên thấy cả chứng nhận thuộc khóa cấp khác và chứng nhận đã thu hồi.
+ * Chứng nhận trong hồ sơ huynh trưởng. Bản ghi bị từ chối hoặc thu hồi chỉ hiện cho cấp sở hữu khóa hoặc cấp cao hơn.
  */
 @RestController
 @RequestMapping("/api/leaders/{leaderId}/certificates")
@@ -26,8 +25,8 @@ public class LeaderCertificateController {
     private final CertificateService certificateService;
 
     @GetMapping
-    @PreAuthorize("@certificateAccessEvaluator.canReadLeaderCertificates(authentication, #leaderId)")
+    @PreAuthorize("@certificateAccessEvaluator.canList(authentication) || @certificateAccessEvaluator.canReadLeaderCertificates(authentication, #leaderId)")
     public apiResponse<List<CertificateResponse>> findByLeader(@PathVariable UUID leaderId, Authentication authentication) {
-        return apiResponse.success("Lấy chứng nhận của huynh trưởng thành công", certificateService.findByLeader(leaderId, authentication));
+        return apiResponse.success("Lấy chứng nhận của huynh trưởng thành công", certificateService.findForLeaderTab(leaderId, authentication));
     }
 }

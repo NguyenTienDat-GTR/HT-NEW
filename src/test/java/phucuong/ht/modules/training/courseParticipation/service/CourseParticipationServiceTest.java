@@ -833,6 +833,54 @@ class CourseParticipationServiceTest {
             org.mockito.Mockito.mock(phucuong.ht.modules.rankHistory.repository.RankHistoryRepository.class);
 
     @Test
+    void detailUsesLeaderRankHistoryIncludingRepeatedLevels() {
+        courseParticipationService = buildService();
+        UUID leaderId = UUID.randomUUID();
+        CourseParticipation participation = new CourseParticipation();
+        participation.setId("cp-1");
+        participation.setLeader(leader(leaderId, UUID.randomUUID(), "HT_II"));
+        when(courseParticipationRepository.findByIdWithLeaderAndCourse("cp-1")).thenReturn(Optional.of(participation));
+        phucuong.ht.modules.rankHistory.model.entity.RankHistory latest = new phucuong.ht.modules.rankHistory.model.entity.RankHistory();
+        latest.setNewLevel("HT_II");
+        latest.setPromotionDate(LocalDate.of(2024, 1, 1));
+        phucuong.ht.modules.rankHistory.model.entity.RankHistory earlier = new phucuong.ht.modules.rankHistory.model.entity.RankHistory();
+        earlier.setNewLevel("HT_I");
+        earlier.setPromotionDate(LocalDate.of(2020, 1, 1));
+        phucuong.ht.modules.rankHistory.model.entity.RankHistory missingYear = new phucuong.ht.modules.rankHistory.model.entity.RankHistory();
+        missingYear.setNewLevel("HT_I");
+        when(rankHistoryRepository.findAllByLeaderId(leaderId)).thenReturn(List.of(latest, earlier, missingYear));
+
+        assertEquals(List.of(
+                new phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse.LevelHistory("HT_II", 2024),
+                new phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse.LevelHistory("HT_I", 2020),
+                new phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse.LevelHistory("HT_I", null)),
+                courseParticipationService.findById("cp-1").getLeaderLevelHistory());
+    }
+
+    @Test
+    void scoreAssessmentUsesPassingScoreEvenWhenCertificateIsRejected() {
+        CourseParticipationService service = buildService();
+        TrainingCourse course = course("L2", UnitType.DIOCESE);
+        course.setPassingScore(BigDecimal.valueOf(5));
+        CourseParticipation participation = new CourseParticipation();
+        participation.setCourse(course);
+        participation.setTotalScore(BigDecimal.valueOf(8));
+        var finalResult = phucuong.ht.modules.training.enums.CourseFinalResult.FAILED;
+        participation.setFinalResult(finalResult);
+        participation.setApprovalStatus(WorkflowApprovalStatus.APPROVED);
+        when(courseParticipationRepository.findByIdWithLeaderAndCourse("cp-1")).thenReturn(Optional.of(participation));
+
+        participation.setCertificateApprovalStatus(WorkflowApprovalStatus.REJECTED);
+        var detail = service.findParticipantById("cp-1");
+        assertEquals(Boolean.TRUE, detail.getPassed());
+        assertEquals(BigDecimal.valueOf(8), detail.getTotalScore());
+        assertEquals(finalResult, detail.getFinalResult());
+
+        participation.setTotalScore(BigDecimal.valueOf(4));
+        assertEquals(Boolean.FALSE, service.findParticipantById("cp-1").getPassed());
+    }
+
+    @Test
     void yearsActiveShouldBeCountedFromTheYearTheRequiredLevelWasReached() {
         TrainingCourseType prerequisite = new TrainingCourseType();
         prerequisite.setTypeCode("L1");
@@ -880,6 +928,7 @@ class CourseParticipationServiceTest {
                 org.mockito.Mockito.mock(phucuong.ht.modules.certificate.service.CertificateRealtimeNotifier.class),
                 new RegistrationSubmissionNotifier(trainingNotificationRecipientResolver, trainingNotificationService, domainEventPublisher, workflowSupport),
                 org.mockito.Mockito.mock(phucuong.ht.modules.leaderLevel.service.LeaderLevelService.class),
+                rankHistoryRepository,
                 org.mockito.Mockito.mock(phucuong.ht.modules.training.CourseActivityGuard.class),
                 new ParticipationEligibilityChecker(workflowSupport, rankHistoryRepository, courseParticipationRepository),
                 org.mockito.Mockito.mock(phucuong.ht.common.utils.AuditActorNameResolver.class),

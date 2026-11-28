@@ -33,7 +33,17 @@ public class CourseScoreVisibility {
             return true;
         }
         Viewer viewer = currentViewer();
-        if (viewer == null || viewer.superAdmin()) {
+        return viewer == null || hasOwnerOrHigherScope(course, viewer);
+    }
+
+    /** Kiểm tra phạm vi cấp sở hữu, độc lập với cờ hiển thị điểm của khóa. */
+    public boolean hasOwnerOrHigherScope(TrainingCourse course) {
+        Viewer viewer = currentViewer();
+        return course != null && viewer != null && hasOwnerOrHigherScope(course, viewer);
+    }
+
+    private boolean hasOwnerOrHigherScope(TrainingCourse course, Viewer viewer) {
+        if (viewer.superAdmin()) {
             return true;
         }
         if (viewer.deaneryId() != null && course.getDeanery() != null && viewer.deaneryId().equals(course.getDeanery().getId())) {

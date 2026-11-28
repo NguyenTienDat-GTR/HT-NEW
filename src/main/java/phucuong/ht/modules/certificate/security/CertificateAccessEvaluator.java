@@ -5,8 +5,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import phucuong.ht.common.utils.securityUtils;
 import phucuong.ht.modules.auth.repository.AccountRepository;
+import phucuong.ht.modules.certificate.model.entity.Certificate;
 import phucuong.ht.modules.certificate.repository.CertificateRepository;
+import phucuong.ht.modules.leader.security.LeaderAccessEvaluator;
+import phucuong.ht.modules.training.CourseScoreVisibility;
 import phucuong.ht.modules.training.TrainingWorkflowSupport;
+import phucuong.ht.modules.training.enums.WorkflowApprovalStatus;
 
 @Component("certificateAccessEvaluator")
 @RequiredArgsConstructor
@@ -21,6 +25,8 @@ public class CertificateAccessEvaluator {
     private final CertificateRepository certificateRepository;
     private final phucuong.ht.modules.leader.repository.LeaderRepository leaderRepository;
     private final TrainingWorkflowSupport trainingWorkflowSupport;
+    private final CourseScoreVisibility courseScoreVisibility;
+    private final LeaderAccessEvaluator leaderAccessEvaluator;
 
     public boolean canList(Authentication authentication) {
         return securityUtils.hasAuthority(authentication, "training.certificate.read.deanery")
@@ -55,8 +61,26 @@ public class CertificateAccessEvaluator {
 
     private boolean hasLeaderProfileAccess(Authentication authentication, String certificateCode) {
         return certificateRepository.findByCodeWithLeaderAndCourse(certificateCode)
-                .map(certificate -> certificate.getLeader() != null && canReadLeaderCertificates(authentication, certificate.getLeader().getId()))
+                .map(certificate -> certificate.getLeader() != null
+                        && isVisibleInLeaderProfile(certificate)
+                        && (canReadLeaderCertificates(authentication, certificate.getLeader().getId())
+                            || (hasOwnerOrHigherScope(certificate)
+                                && canReadManagedLeaderForCertificates(authentication, certificate.getLeader().getId()))))
                 .orElse(false);
+    }
+
+    public boolean canReadManagedLeaderForCertificates(Authentication authentication, java.util.UUID leaderId) {
+        return canList(authentication) && leaderAccessEvaluator.canRead(authentication, leaderId);
+    }
+
+    public boolean isVisibleInLeaderProfile(Certificate certificate) {
+        WorkflowApprovalStatus status = certificate.getApprovalStatus();
+        return (status != WorkflowApprovalStatus.REJECTED && status != WorkflowApprovalStatus.REVOKED)
+                || hasOwnerOrHigherScope(certificate);
+    }
+
+    public boolean hasOwnerOrHigherScope(Certificate certificate) {
+        return courseScoreVisibility.hasOwnerOrHigherScope(certificate.getCourse());
     }
 
     // Thu hồi chứng nhận đã duyệt: quyền training.certificate.revoke.{diocese,deanery} trong phạm vi quản lý.
