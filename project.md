@@ -1838,3 +1838,6 @@ Ma trận endpoint (`endpoint-contract-matrix.psv`) hiện có 124 route.
 
 ## feat/bo-sung-thong-tin-xuat-excel-khoa
 - Mọi tab có xuất Excel trong chi tiết khóa — Đăng ký tham dự, Duyệt đăng ký, Danh sách tham dự, Chia đội, Chấm điểm và Duyệt chứng nhận — đều có cột Giới tính, Ngày sinh, Năm đạt cấp HT hiện tại. Năm đạt cấp lấy theo năm gần nhất của lịch sử cấp tương ứng với cấp HT hiện tại; không có lịch sử thì để trống. Cấp độ hiện tại xuất tên hiển thị theo danh mục cấp của giáo phận, không xuất mã nội bộ. Xuất theo mẫu đăng ký không thay đổi. Không có migration.
+
+## feature/training-excel-export-fields
+- Cột danh sách đăng ký, tham dự và chia đội sắp theo thứ tự thông tin huynh trưởng: Tên thánh, Họ và tên, Ngày sinh, Giới tính, Cấp độ hiện tại, Năm đạt cấp HT hiện tại, Giáo xứ, Giáo hạt, Số điện thoại, Email; sau đó là thông tin khóa / đăng ký / điểm / trạng thái đã chọn. `ExcelColumns.select` giữ thứ tự định nghĩa này dù người dùng chọn cột không liền nhau. Không có migration.
