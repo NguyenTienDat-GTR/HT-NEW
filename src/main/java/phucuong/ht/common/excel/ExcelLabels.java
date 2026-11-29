@@ -23,6 +23,17 @@ public final class ExcelLabels {
         return gender == null ? "" : (gender == LeaderGender.NAM ? "Nam" : "Nữ");
     }
 
+    public static String gender(String gender) {
+        if (gender == null) {
+            return "";
+        }
+        try {
+            return gender(LeaderGender.valueOf(gender));
+        } catch (IllegalArgumentException exception) {
+            return gender;
+        }
+    }
+
     public static String registrationStatus(CourseRegistrationStatus value) {
         if (value == null) {
             return "";

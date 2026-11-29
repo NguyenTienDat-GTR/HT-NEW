@@ -5,6 +5,7 @@ import phucuong.ht.modules.training.courseParticipation.model.response.Component
 import phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,5 +64,26 @@ class TrainingExcelExportsTest {
                 pick(TrainingExcelExports.COMPONENT_SCORES, "Tổng điểm"), rows));
         assertEquals(2, headers.size());
         assertTrue(headers.stream().distinct().count() == 2);
+    }
+
+    @Test
+    void includesLeaderProfileFieldsInParticipationAndTeamExports() {
+        CourseParticipationResponse participant = CourseParticipationResponse.builder()
+                .leaderGender("NU")
+                .leaderBirthDate(LocalDate.of(2001, 5, 20))
+                .leaderLevelAchievedYear(2024)
+                .build();
+
+        for (List<ExcelColumn<CourseParticipationResponse>> columns : List.of(
+                TrainingExcelExports.participationColumns(), TrainingExcelExports.teamColumns())) {
+            assertTrue(ExcelColumns.headers(columns).containsAll(List.of("Giới tính", "Ngày sinh", "Năm đạt cấp HT hiện tại")));
+            assertEquals("Nữ", valueOf(columns, "Giới tính", participant));
+            assertEquals(LocalDate.of(2001, 5, 20), valueOf(columns, "Ngày sinh", participant));
+            assertEquals(2024, valueOf(columns, "Năm đạt cấp HT hiện tại", participant));
+        }
+    }
+
+    private static Object valueOf(List<ExcelColumn<CourseParticipationResponse>> columns, String header, CourseParticipationResponse row) {
+        return columns.stream().filter(column -> header.equals(column.header())).findFirst().orElseThrow().value().apply(row);
     }
 }

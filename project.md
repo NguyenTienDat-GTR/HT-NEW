@@ -1835,3 +1835,6 @@ Ma trận endpoint (`endpoint-contract-matrix.psv`) hiện có 124 route.
 ## fix/account-candidate-search
 - Sửa lỗi 500 khi tìm hồ sơ huynh trưởng thuộc giáo họ/giáo điểm, gồm danh sách hồ sơ và ô chọn để tạo tài khoản: các truy vấn nạp huynh trưởng kèm giáo xứ nay nạp luôn `parentParish`, tránh `LazyInitializationException` khi dựng tên đơn vị sau khi transaction chỉ đọc đã đóng.
 - Tái hiện và kiểm tra hồi quy bằng `LeaderRepositoryParishFetchTest` trên PostgreSQL Testcontainers cho tìm kiếm hồ sơ (`lastName+firstName`), danh sách ứng viên tạo tài khoản và chi tiết huynh trưởng. Không có migration.
+
+## feat/bo-sung-thong-tin-xuat-excel-khoa
+- Các file Excel "Đăng ký tham dự", "Danh sách tham dự" và "Chia đội" thêm cột Giới tính, Ngày sinh, Năm đạt cấp HT hiện tại. Năm đạt cấp lấy theo năm gần nhất của lịch sử cấp tương ứng với cấp HT hiện tại; không có lịch sử thì để trống. Xuất theo mẫu đăng ký không thay đổi. Không có migration.

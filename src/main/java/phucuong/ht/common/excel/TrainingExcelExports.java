@@ -69,6 +69,9 @@ public final class TrainingExcelExports {
         return List.of(
                 ExcelColumn.<CourseParticipationResponse>of("Tên thánh", 16, CourseParticipationResponse::getLeaderHolyName),
                 ExcelColumn.<CourseParticipationResponse>of("Họ và tên", 28, CourseParticipationResponse::getLeaderFullName),
+                ExcelColumn.<CourseParticipationResponse>of("Giới tính", 10, row -> ExcelLabels.gender(row.getLeaderGender())),
+                ExcelColumn.<CourseParticipationResponse>of("Ngày sinh", 14, CourseParticipationResponse::getLeaderBirthDate),
+                ExcelColumn.<CourseParticipationResponse>of("Năm đạt cấp HT hiện tại", 22, CourseParticipationResponse::getLeaderLevelAchievedYear),
                 ExcelColumn.<CourseParticipationResponse>of("Email", 32, CourseParticipationResponse::getLeaderEmail),
                 ExcelColumn.<CourseParticipationResponse>of("Số điện thoại", 16, CourseParticipationResponse::getLeaderPhone),
                 ExcelColumn.<CourseParticipationResponse>of("Giáo xứ / giáo họ / giáo điểm", 30, CourseParticipationResponse::getParishName),
@@ -101,6 +104,9 @@ public final class TrainingExcelExports {
         return List.of(
                 ExcelColumn.<CourseParticipationResponse>of("Tên thánh", 16, CourseParticipationResponse::getLeaderHolyName),
                 ExcelColumn.<CourseParticipationResponse>of("Họ và tên", 28, CourseParticipationResponse::getLeaderFullName),
+                ExcelColumn.<CourseParticipationResponse>of("Giới tính", 10, row -> ExcelLabels.gender(row.getLeaderGender())),
+                ExcelColumn.<CourseParticipationResponse>of("Ngày sinh", 14, CourseParticipationResponse::getLeaderBirthDate),
+                ExcelColumn.<CourseParticipationResponse>of("Năm đạt cấp HT hiện tại", 22, CourseParticipationResponse::getLeaderLevelAchievedYear),
                 ExcelColumn.<CourseParticipationResponse>of("Email", 32, CourseParticipationResponse::getLeaderEmail),
                 ExcelColumn.<CourseParticipationResponse>of("Số điện thoại", 16, CourseParticipationResponse::getLeaderPhone),
                 ExcelColumn.<CourseParticipationResponse>of("Giáo xứ / giáo họ / giáo điểm", 30, CourseParticipationResponse::getParishName),
