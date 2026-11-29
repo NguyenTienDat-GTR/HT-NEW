@@ -44,7 +44,7 @@ import java.util.regex.Pattern;
 
 /**
  * Import danh sách giáo xứ / giáo họ / giáo điểm từ Excel. Bắt buộc: Tên giáo xứ, Tên giáo hạt (phải đã có trong hệ thống).
- * Cột Loại để trống là giáo xứ; giáo họ / giáo điểm phải điền Loại và Giáo xứ cha (cùng giáo hạt, có thể là giáo xứ mới trong cùng file).
+ * Cột Loại để trống là giáo xứ; giáo họ / giáo điểm phải điền Loại. Giáo xứ cha là tùy chọn (cùng giáo hạt).
  * Kiểm tra toàn bộ file trước; có bất kỳ dòng lỗi nào thì không lưu gì.
  */
 @Service
@@ -183,9 +183,7 @@ public class ParishImportService extends AbstractExcelImporter<ParishImportServi
                 if (parentName != null) {
                     row.error(errors, COL_PARENT, "Giáo xứ không thuộc giáo xứ nào khác, hãy để trống cột này");
                 }
-            } else if (parentName == null) {
-                row.error(errors, COL_PARENT, unitType.getLabel() + " phải thuộc một giáo xứ, bắt buộc nhập Giáo xứ cha");
-            } else if (deanery != null) {
+            } else if (parentName != null && deanery != null) {
                 String key = deanery.getId() + "|" + ExcelWorkbookReader.normalize(parentName);
                 Parish parent = existing.get(key);
                 if (parent != null) {

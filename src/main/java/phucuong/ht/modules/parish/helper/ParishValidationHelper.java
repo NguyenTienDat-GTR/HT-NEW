@@ -60,7 +60,7 @@ public class ParishValidationHelper {
     }
 
     /**
-     * Giáo họ / giáo điểm phải có giáo xứ cha (loại PARISH) cùng giáo hạt; giáo xứ thì không có cha.
+     * Giáo họ / giáo điểm có thể không chọn giáo xứ cha; nếu có thì cha phải là giáo xứ cùng giáo hạt.
      * Trả về giáo xứ cha, hoặc null nếu là giáo xứ.
      */
     public Parish resolveParent(ParishCreateRequest request, ParishUnitType unitType, UUID deaneryId) {
@@ -70,9 +70,7 @@ public class ParishValidationHelper {
             }
             return null;
         }
-        if (request.getParentParishId() == null) {
-            throw commonValidationHelper.validationError(unitType.getLabel() + " phải thuộc một giáo xứ");
-        }
+        if (request.getParentParishId() == null) return null;
         Parish parent = parishRepository.findByIdWithDeaneryAndDiocese(request.getParentParishId())
                 .orElseThrow(() -> commonValidationHelper.notFound("Không tìm thấy giáo xứ: " + request.getParentParishId()));
         if (parent.getUnitType() != ParishUnitType.PARISH) {

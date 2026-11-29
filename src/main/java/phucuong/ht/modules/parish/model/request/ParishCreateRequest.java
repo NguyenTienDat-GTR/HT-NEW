@@ -18,7 +18,7 @@ public class ParishCreateRequest extends OrganizationUnitCreateRequest {
     // Không bắt buộc: nhiều giáo xứ chưa thành lập xứ đoàn.
     private String chapterName;
 
-    // Mặc định là giáo xứ. Giáo họ / giáo điểm bắt buộc có parentParishId (giáo xứ cha cùng giáo hạt).
+    // Mặc định là giáo xứ. Giáo họ / giáo điểm có thể chọn giáo xứ cha cùng giáo hạt.
     private ParishUnitType unitType;
 
     private UUID parentParishId;
