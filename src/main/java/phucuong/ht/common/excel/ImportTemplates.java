@@ -115,7 +115,7 @@ public final class ImportTemplates {
 
     /**
      * Mẫu import danh sách giáo xứ. deaneryNames: các giáo hạt có trong hệ thống mà người tải được phép tạo giáo xứ (danh sách chọn).
-     * Bắt buộc: Tên giáo xứ, Tên giáo hạt; Loại để trống là giáo xứ, giáo họ / giáo điểm phải chọn Loại và nhập Giáo xứ cha.
+     * Bắt buộc: Tên giáo xứ, Tên giáo hạt; Loại để trống là giáo xứ, giáo họ / giáo điểm phải chọn Loại. Giáo xứ cha là tùy chọn.
      */
     public static byte[] parishes(List<String> deaneryNames) {
         String firstDeanery = deaneryNames.isEmpty() ? "Tên giáo hạt" : deaneryNames.get(0);
@@ -138,8 +138,8 @@ public final class ImportTemplates {
                 "1. Điền dữ liệu ở sheet \"" + PARISHES_SHEET + "\" (sheet đầu tiên), từ dòng 2. Xóa các dòng ví dụ trước khi import. Tên cột có thể có hoặc không có dấu *, thứ tự cột không quan trọng.",
                 "2. Bắt buộc (tiêu đề màu đỏ): Tên giáo xứ, Tên giáo hạt. Các cột còn lại có thể để trống, trừ khi Loại là Giáo họ / Giáo điểm (xem mục 4).",
                 "3. Tên giáo hạt: chọn từ danh sách (sheet \"" + LOOKUP_SHEET + "\" là các giáo hạt đã có trong hệ thống mà bạn được phép tạo giáo xứ) hoặc nhập đúng tên. Giáo hạt chưa có trong hệ thống sẽ báo lỗi (hệ thống không tự tạo giáo hạt).",
-                "4. Loại: để TRỐNG nếu là giáo xứ. Nếu là giáo họ hoặc giáo điểm thì BẮT BUỘC chọn \"Giáo họ\" / \"Giáo điểm\" (chọn từ danh sách) và nhập thêm cột Giáo xứ cha.",
-                "5. Giáo xứ cha: tên một giáo xứ (không phải giáo họ / giáo điểm) CÙNG giáo hạt, đã có trong hệ thống hoặc là giáo xứ mới ở một dòng khác trong cùng file. Giáo xứ thì không được nhập cột này.",
+                "4. Loại: để TRỐNG nếu là giáo xứ. Nếu là giáo họ hoặc giáo điểm thì chọn \"Giáo họ\" / \"Giáo điểm\" (chọn từ danh sách).",
+                "5. Giáo xứ cha: không bắt buộc. Nếu nhập thì phải là giáo xứ (không phải giáo họ / giáo điểm) CÙNG giáo hạt, đã có trong hệ thống hoặc là giáo xứ mới ở một dòng khác trong cùng file. Giáo xứ thì không được nhập cột này.",
                 "6. Tên giáo xứ tối đa 100 ký tự, không được trùng với giáo xứ / giáo họ / giáo điểm đã có trong cùng giáo hạt hoặc trùng giữa các dòng trong file (cùng giáo hạt).",
                 "7. Ngày bổn mạng theo dạng dd/MM, không có năm (ví dụ 16/06). Ngày thành lập theo dạng dd/MM/yyyy (Ngày thành lập không được sau ngày hiện tại). Số điện thoại gồm 10 chữ số và bắt đầu bằng 0. Email phải đúng định dạng.",
                 "8. Chỉ nhập được giáo xứ cho giáo hạt trong phạm vi tài khoản của bạn. Chỉ cần một dòng lỗi thì toàn bộ file không được lưu; hệ thống báo rõ sheet, dòng, cột bị lỗi ở khay tác vụ để bạn sửa rồi import lại. Mỗi lần import tối đa 5.000 dòng.");

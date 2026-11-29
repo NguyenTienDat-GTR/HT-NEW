@@ -63,7 +63,7 @@ class ParishValidationHelperSubUnitTest {
     }
 
     @Test
-    void subUnitRequiresParentParishInSameDeanery() {
+    void subUnitParentMustBeParishInSameDeaneryWhenProvided() {
         UUID deaneryId = UUID.randomUUID();
         Parish parent = parish(UUID.randomUUID(), deaneryId, ParishUnitType.PARISH);
         ParishCreateRequest request = new ParishCreateRequest();
@@ -75,10 +75,10 @@ class ParishValidationHelperSubUnitTest {
     }
 
     @Test
-    void subUnitCannotMissParentOrNestUnderAnotherSubUnit() {
+    void subUnitMayOmitParentButCannotNestUnderAnotherSubUnit() {
         UUID deaneryId = UUID.randomUUID();
         ParishCreateRequest noParent = new ParishCreateRequest();
-        assertThrows(ApiException.class, () -> helper.resolveParent(noParent, ParishUnitType.GIAO_HO, deaneryId));
+        assertNull(helper.resolveParent(noParent, ParishUnitType.GIAO_HO, deaneryId));
 
         Parish giaoHo = parish(UUID.randomUUID(), deaneryId, ParishUnitType.GIAO_HO);
         ParishCreateRequest nested = new ParishCreateRequest();
