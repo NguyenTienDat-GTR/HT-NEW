@@ -3,6 +3,7 @@ package phucuong.ht.common.excel;
 import org.junit.jupiter.api.Test;
 import phucuong.ht.modules.training.courseParticipation.model.response.ComponentScoreResponse;
 import phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse;
+import phucuong.ht.modules.certificate.model.response.CertificateResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -87,7 +88,26 @@ class TrainingExcelExportsTest {
         }
     }
 
+    @Test
+    void includesLeaderProfileFieldsInCertificateExports() {
+        CertificateResponse certificate = CertificateResponse.builder()
+                .leaderGender("NAM")
+                .leaderBirthDate(LocalDate.of(2000, 1, 2))
+                .leaderLevelAchievedYear(2023)
+                .build();
+        List<ExcelColumn<CertificateResponse>> columns = TrainingExcelExports.certificateColumns();
+
+        assertTrue(ExcelColumns.headers(columns).containsAll(List.of("Giới tính", "Ngày sinh", "Năm đạt cấp HT hiện tại")));
+        assertEquals("Nam", certificateValueOf(columns, "Giới tính", certificate));
+        assertEquals(LocalDate.of(2000, 1, 2), certificateValueOf(columns, "Ngày sinh", certificate));
+        assertEquals(2023, certificateValueOf(columns, "Năm đạt cấp HT hiện tại", certificate));
+    }
+
     private static Object valueOf(List<ExcelColumn<CourseParticipationResponse>> columns, String header, CourseParticipationResponse row) {
+        return columns.stream().filter(column -> header.equals(column.header())).findFirst().orElseThrow().value().apply(row);
+    }
+
+    private static Object certificateValueOf(List<ExcelColumn<CertificateResponse>> columns, String header, CertificateResponse row) {
         return columns.stream().filter(column -> header.equals(column.header())).findFirst().orElseThrow().value().apply(row);
     }
 }
