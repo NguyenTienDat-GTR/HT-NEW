@@ -66,6 +66,10 @@ public final class TrainingExcelExports {
     }
 
     public static List<ExcelColumn<CourseParticipationResponse>> participationColumns() {
+        return participationColumns(Map.of());
+    }
+
+    public static List<ExcelColumn<CourseParticipationResponse>> participationColumns(Map<String, String> levelNames) {
         return List.of(
                 ExcelColumn.<CourseParticipationResponse>of("Tên thánh", 16, CourseParticipationResponse::getLeaderHolyName),
                 ExcelColumn.<CourseParticipationResponse>of("Họ và tên", 28, CourseParticipationResponse::getLeaderFullName),
@@ -80,7 +84,7 @@ public final class TrainingExcelExports {
                 ExcelColumn.<CourseParticipationResponse>of("Ngày đăng ký", 14, CourseParticipationResponse::getRegistrationDate),
                 ExcelColumn.<CourseParticipationResponse>of("Trạng thái tham dự", 20, row -> ExcelLabels.participationStatus(row.getParticipationStatus())),
                 ExcelColumn.<CourseParticipationResponse>of("Trạng thái duyệt đăng ký", 22, row -> ExcelLabels.approval(row.getApprovalStatus())),
-                ExcelColumn.<CourseParticipationResponse>of("Cấp độ hiện tại", 22, CourseParticipationResponse::getLeaderLevel),
+                ExcelColumn.<CourseParticipationResponse>of("Cấp độ hiện tại", 22, row -> levelName(levelNames, row.getLeaderLevel())),
                 ExcelColumn.<CourseParticipationResponse>of("Điểm đạt", 10, CourseParticipationResponse::getPassingScore),
                 ExcelColumn.<CourseParticipationResponse>of("Tổng điểm", 10, row -> Boolean.TRUE.equals(row.getScoreHidden()) ? null : row.getTotalScore()),
                 // Cột giữ chỗ: khi xuất sẽ được tách thành mỗi thành phần điểm một cột (xem expandComponentScores).
@@ -101,12 +105,17 @@ public final class TrainingExcelExports {
 
     /** Danh sách chia đội: tên thánh, họ và tên, liên lạc, giáo xứ, giáo hạt, đội. */
     public static List<ExcelColumn<CourseParticipationResponse>> teamColumns() {
+        return teamColumns(Map.of());
+    }
+
+    public static List<ExcelColumn<CourseParticipationResponse>> teamColumns(Map<String, String> levelNames) {
         return List.of(
                 ExcelColumn.<CourseParticipationResponse>of("Tên thánh", 16, CourseParticipationResponse::getLeaderHolyName),
                 ExcelColumn.<CourseParticipationResponse>of("Họ và tên", 28, CourseParticipationResponse::getLeaderFullName),
                 ExcelColumn.<CourseParticipationResponse>of("Giới tính", 10, row -> ExcelLabels.gender(row.getLeaderGender())),
                 ExcelColumn.<CourseParticipationResponse>of("Ngày sinh", 14, CourseParticipationResponse::getLeaderBirthDate),
                 ExcelColumn.<CourseParticipationResponse>of("Năm đạt cấp HT hiện tại", 22, CourseParticipationResponse::getLeaderLevelAchievedYear),
+                ExcelColumn.<CourseParticipationResponse>of("Cấp độ hiện tại", 22, row -> levelName(levelNames, row.getLeaderLevel())),
                 ExcelColumn.<CourseParticipationResponse>of("Email", 32, CourseParticipationResponse::getLeaderEmail),
                 ExcelColumn.<CourseParticipationResponse>of("Số điện thoại", 16, CourseParticipationResponse::getLeaderPhone),
                 ExcelColumn.<CourseParticipationResponse>of("Giáo xứ / giáo họ / giáo điểm", 30, CourseParticipationResponse::getParishName),
@@ -216,6 +225,10 @@ public final class TrainingExcelExports {
                 .filter(java.util.Objects::nonNull)
                 .findFirst()
                 .orElse(null);
+    }
+
+    private static String levelName(Map<String, String> levelNames, String levelCode) {
+        return levelCode == null ? "" : levelNames.getOrDefault(levelCode, levelCode);
     }
 
     private static java.time.LocalDateTime dateTime(java.time.LocalDate date, java.time.LocalTime time) {

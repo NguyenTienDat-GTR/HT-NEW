@@ -7,6 +7,7 @@ import phucuong.ht.modules.training.courseParticipation.model.response.CoursePar
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -71,15 +72,18 @@ class TrainingExcelExportsTest {
         CourseParticipationResponse participant = CourseParticipationResponse.builder()
                 .leaderGender("NU")
                 .leaderBirthDate(LocalDate.of(2001, 5, 20))
+                .leaderLevel("HT_I")
                 .leaderLevelAchievedYear(2024)
                 .build();
 
         for (List<ExcelColumn<CourseParticipationResponse>> columns : List.of(
-                TrainingExcelExports.participationColumns(), TrainingExcelExports.teamColumns())) {
+                TrainingExcelExports.participationColumns(Map.of("HT_I", "Huynh trưởng cấp I")),
+                TrainingExcelExports.teamColumns(Map.of("HT_I", "Huynh trưởng cấp I")))) {
             assertTrue(ExcelColumns.headers(columns).containsAll(List.of("Giới tính", "Ngày sinh", "Năm đạt cấp HT hiện tại")));
             assertEquals("Nữ", valueOf(columns, "Giới tính", participant));
             assertEquals(LocalDate.of(2001, 5, 20), valueOf(columns, "Ngày sinh", participant));
             assertEquals(2024, valueOf(columns, "Năm đạt cấp HT hiện tại", participant));
+            assertEquals("Huynh trưởng cấp I", valueOf(columns, "Cấp độ hiện tại", participant));
         }
     }
 

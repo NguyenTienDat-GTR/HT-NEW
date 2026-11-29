@@ -88,15 +88,17 @@ public class ExcelExportHandlerConfig {
     }
 
     @Bean
-    ExcelExportHandler participationExport(CourseParticipationService service, ExcelReportHeaderResolver headers) {
+    ExcelExportHandler participationExport(CourseParticipationService service, LeaderLevelService leaderLevelService, ExcelReportHeaderResolver headers) {
         return listing(ExcelJobKind.EXPORT_PARTICIPATIONS, "Đăng ký tham dự", "Danh sách đăng ký tham dự", true, headers,
-                auth -> TrainingExcelExports.participationColumns(), service::findAll, TrainingExcelExports::expandComponentScores, PARTICIPATION_ORDER);
+                auth -> TrainingExcelExports.participationColumns(auth == null ? Map.of() : leaderLevelService.levelNamesFor(auth)), service::findAll,
+                TrainingExcelExports::expandComponentScores, PARTICIPATION_ORDER);
     }
 
     @Bean
-    ExcelExportHandler participantExport(CourseParticipationService service, ExcelReportHeaderResolver headers) {
+    ExcelExportHandler participantExport(CourseParticipationService service, LeaderLevelService leaderLevelService, ExcelReportHeaderResolver headers) {
         return listing(ExcelJobKind.EXPORT_PARTICIPANTS, "Danh sách tham dự", "Danh sách tham dự", true, headers,
-                auth -> TrainingExcelExports.participationColumns(), service::findParticipants, TrainingExcelExports::expandComponentScores, PARTICIPATION_ORDER);
+                auth -> TrainingExcelExports.participationColumns(auth == null ? Map.of() : leaderLevelService.levelNamesFor(auth)), service::findParticipants,
+                TrainingExcelExports::expandComponentScores, PARTICIPATION_ORDER);
     }
 
     @Bean

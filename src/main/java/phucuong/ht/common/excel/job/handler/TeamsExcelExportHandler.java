@@ -17,6 +17,7 @@ import phucuong.ht.common.repository.BaseSearchRequest;
 import phucuong.ht.modules.training.courseParticipation.model.response.CourseParticipationResponse;
 import phucuong.ht.modules.training.courseParticipation.service.CourseParticipationService;
 import phucuong.ht.modules.training.trainingCourse.repository.TrainingCourseRepository;
+import phucuong.ht.modules.leaderLevel.service.LeaderLevelService;
 
 import java.text.Normalizer;
 import java.util.List;
@@ -29,6 +30,7 @@ public class TeamsExcelExportHandler implements ExcelExportHandler {
     private final CourseParticipationService courseParticipationService;
     private final TrainingCourseRepository trainingCourseRepository;
     private final ExcelReportHeaderResolver headerResolver;
+    private final LeaderLevelService leaderLevelService;
 
     @Override
     public ExcelJobKind kind() {
@@ -42,7 +44,7 @@ public class TeamsExcelExportHandler implements ExcelExportHandler {
                 ExcelExportHandlerConfig.PARTICIPATION_ORDER);
         return ExcelExportFile.xlsx(ExcelExportWriter.writeNumbered("Chia đội",
                 headerResolver.resolve(request.search(), authentication, "Danh sách chia đội", true),
-                ExcelColumns.select(TrainingExcelExports.teamColumns(), request.columns()), rows));
+                ExcelColumns.select(TrainingExcelExports.teamColumns(leaderLevelService.levelNamesFor(authentication)), request.columns()), rows));
     }
 
     @Override
