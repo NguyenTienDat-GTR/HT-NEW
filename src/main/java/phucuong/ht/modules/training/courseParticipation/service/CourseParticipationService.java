@@ -1023,7 +1023,16 @@ public class CourseParticipationService {
     // Nhiều hồ sơ cùng khóa dùng chung một lần tải thành phần điểm của khóa (tránh truy vấn lặp theo từng hồ sơ).
     private List<CourseParticipationResponse> toResponses(List<CourseParticipation> participations) {
         Map<String, Map<String, TrainingCourseScoreComponent>> cache = new HashMap<>();
-        return participations.stream().map(participation -> toResponse(participation, cache)).toList();
+        Map<UUID, Map<String, Integer>> achievedYears = eligibilityChecker.achievedYears(participations.stream()
+                .map(CourseParticipation::getLeader)
+                .filter(Objects::nonNull)
+                .map(Leader::getId)
+                .toList());
+        return participations.stream().map(participation -> {
+            CourseParticipationResponse response = toResponse(participation, cache);
+            Integer achievedYear = achievedYears.getOrDefault(response.getLeaderId(), Map.of()).get(response.getLeaderLevel());
+            return response.toBuilder().leaderLevelAchievedYear(achievedYear).build();
+        }).toList();
     }
 
     private CourseParticipationResponse toResponse(CourseParticipation participation) {
@@ -1090,6 +1099,7 @@ public class CourseParticipationService {
                 .finalResult(participation.getFinalResult())
                 .approvedBy(participation.getApprovedBy())
                 .teamName(participation.getTeamName())
+                .leaderBirthDate(participation.getLeader() == null ? null : participation.getLeader().getBirthDate())
                 .checkedInAt(participation.getCheckedInAt())
                 .checkedInBy(participation.getCheckedInBy())
                 .invitationSentAt(participation.getInvitationSentAt())

@@ -79,6 +79,9 @@ public class CourseParticipationResponse {
     // Đội được chia trong khóa và giới tính của huynh trưởng (NAM/NU).
     private String teamName;
     private String leaderGender;
+    private LocalDate leaderBirthDate;
+    // Năm gần nhất đạt cấp HT hiện tại; để trống khi dữ liệu lịch sử chưa có mốc đạt cấp.
+    private Integer leaderLevelAchievedYear;
     // Điểm danh và email thông tin tham dự (null = chưa điểm danh / chưa gửi); invitationError là lý do gửi thất bại gần nhất.
     private OffsetDateTime checkedInAt;
     private String checkedInBy;
