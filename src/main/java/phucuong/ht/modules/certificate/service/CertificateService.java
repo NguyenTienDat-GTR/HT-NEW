@@ -33,6 +33,7 @@ import phucuong.ht.modules.certificate.model.response.CertificateResponse;
 import phucuong.ht.modules.certificate.repository.CertificateRepository;
 import phucuong.ht.modules.leader.model.entity.Leader;
 import phucuong.ht.modules.leader.repository.LeaderRepository;
+import phucuong.ht.modules.rankHistory.repository.RankHistoryRepository;
 import phucuong.ht.modules.training.CourseActivityGuard;
 import phucuong.ht.modules.certificate.model.enums.CertificateRevocationSource;
 import phucuong.ht.modules.certificate.model.request.CertificateReissueRequest;
@@ -70,6 +71,7 @@ public class CertificateService {
     private final CertificateRepository certificateRepository;
     private final TrainingCourseRepository trainingCourseRepository;
     private final LeaderRepository leaderRepository;
+    private final RankHistoryRepository rankHistoryRepository;
     private final CourseParticipationRepository courseParticipationRepository;
     private final CertificateLifecycleService certificateLifecycleService;
     private final CourseActivityGuard courseActivityGuard;
@@ -570,14 +572,19 @@ public class CertificateService {
         for (CourseParticipation participation : courseParticipationRepository.findAllByLeaderIdsAndCourseCodes(leaderIds, courseCodes)) {
             participations.putIfAbsent(participationKey(participation.getLeader().getId(), participation.getCourse().getCourseCode()), participation);
         }
+        Map<UUID, Map<String, Integer>> achievedYears = rankHistoryRepository.findAchievedYearsByLeaders(leaderIds);
         return certificates.stream()
                 .map(certificate -> {
                     CourseParticipation participation = certificate.getLeader() == null || certificate.getCourse() == null ? null
                             : participations.get(participationKey(certificate.getLeader().getId(), certificate.getCourse().getCourseCode()));
                     // Giáo xứ lấy từ hồ sơ tham dự (đã nạp kèm giáo xứ của huynh trưởng) để danh sách không phải nạp thêm từng dòng.
                     var parish = participation == null || participation.getLeader() == null ? null : participation.getLeader().getParish();
+                    Leader leader = certificate.getLeader();
                     return responseBuilder(certificate, participation)
-                            .leaderPhone(certificate.getLeader() == null ? null : certificate.getLeader().getPhoneNumber())
+                            .leaderPhone(leader == null ? null : leader.getPhoneNumber())
+                            .leaderBirthDate(leader == null ? null : leader.getBirthDate())
+                            .leaderGender(leader == null || leader.getGender() == null ? null : leader.getGender().name())
+                            .leaderLevelAchievedYear(leader == null ? null : achievedYears.getOrDefault(leader.getId(), Map.of()).get(leader.getLeaderLevel()))
                             .leaderParishName(parish == null ? null : parish.getName())
                             .build();
                 })

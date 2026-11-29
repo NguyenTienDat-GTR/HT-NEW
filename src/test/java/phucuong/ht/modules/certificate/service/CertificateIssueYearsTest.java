@@ -45,6 +45,7 @@ class CertificateIssueYearsTest {
         CommonValidationHelper validationHelper = new CommonValidationHelper(new securityUtils());
         service = new CertificateService(
                 certificateRepository, mock(TrainingCourseRepository.class), mock(LeaderRepository.class),
+                mock(phucuong.ht.modules.rankHistory.repository.RankHistoryRepository.class),
                 mock(CourseParticipationRepository.class), mock(CertificateLifecycleService.class), new CourseActivityGuard(validationHelper),
                 new TrainingWorkflowSupport(), scopeHelper, new AccountScopeResolver(new securityUtils(), accountRepository), validationHelper, mock(DomainEventPublisher.class),
                 mock(CertificateRealtimeNotifier.class), mock(CertificateAccessEvaluator.class), mock(CourseFinishService.class), org.mockito.Mockito.mock(phucuong.ht.common.utils.AuditActorNameResolver.class));

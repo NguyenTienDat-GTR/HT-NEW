@@ -62,6 +62,8 @@ public class CertificateResponse {
     // Chỉ điền ở danh sách (dùng khi xuất Excel).
     private String leaderPhone;
     private LocalDate leaderBirthDate;
+    private String leaderGender;
+    private Integer leaderLevelAchievedYear;
     private String leaderParishName;
     private String leaderDeaneryName;
     private String leaderDioceseName;
