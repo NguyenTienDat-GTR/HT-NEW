@@ -1335,6 +1335,11 @@ public class CourseParticipationService {
     private void applyApprovalDecision(CourseParticipation participation, boolean approved) {
         participation.setApprovalStatus(approved ? WorkflowApprovalStatus.APPROVED : WorkflowApprovalStatus.REJECTED);
         participation.setParticipationStatus(approved ? ParticipationStatus.ATTENDED : ParticipationStatus.REJECTED);
+        // Hồ sơ từng bị đưa khỏi danh sách tham dự bị xóa điểm và kết quả. Khi duyệt lại,
+        // trả nó về trạng thái mặc định chưa đạt để thống kê chấm điểm không bỏ sót hồ sơ.
+        if (approved && participation.getResult() == null) {
+            participation.setResult(CourseResult.UNCOMPLETED);
+        }
         // Hồ sơ ra khỏi danh sách tham dự thì không còn thuộc đội nào.
         if (!approved) {
             participation.setTeamName(null);
