@@ -35,6 +35,7 @@ import phucuong.ht.modules.training.courseParticipation.security.CourseParticipa
 import phucuong.ht.common.enums.UnitType;
 import phucuong.ht.modules.training.courseType.model.entity.TrainingCourseType;
 import phucuong.ht.modules.training.enums.WorkflowApprovalStatus;
+import phucuong.ht.modules.training.enums.CourseResult;
 import phucuong.ht.modules.training.courseScoreComponent.repository.TrainingCourseScoreComponentRepository;
 import phucuong.ht.modules.training.courseScoreComponent.model.entity.TrainingCourseScoreComponent;
 import phucuong.ht.modules.training.trainingCourse.model.entity.TrainingCourse;
@@ -564,6 +565,7 @@ class CourseParticipationServiceTest {
 
         org.junit.jupiter.api.Assertions.assertEquals(WorkflowApprovalStatus.APPROVED, participation.getApprovalStatus());
         org.junit.jupiter.api.Assertions.assertEquals(phucuong.ht.modules.training.enums.ParticipationStatus.ATTENDED, participation.getParticipationStatus());
+        org.junit.jupiter.api.Assertions.assertEquals(CourseResult.UNCOMPLETED, participation.getResult());
     }
 
     @Test
