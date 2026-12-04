@@ -324,6 +324,7 @@ public class CourseTeamService {
         int female = 0;
         int other = 0;
         Set<String> units = new HashSet<>();
+        Set<String> parishes = new HashSet<>();
         for (CourseParticipation member : members) {
             switch (genderOf(member)) {
                 case MALE -> male++;
@@ -331,8 +332,9 @@ public class CourseTeamService {
                 default -> other++;
             }
             units.add(unitKeyOf(member, deaneryManaged));
+            parishes.add(parishKeyOf(member));
         }
-        return new TeamSummary(teamName, members.size(), male, female, other, units.size());
+        return new TeamSummary(teamName, members.size(), male, female, other, units.size(), parishes.size());
     }
 
     // So sánh tự nhiên: "Đội 2" đứng trước "Đội 10".
