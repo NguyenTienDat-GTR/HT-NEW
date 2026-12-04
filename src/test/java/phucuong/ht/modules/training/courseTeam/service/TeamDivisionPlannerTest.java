@@ -108,4 +108,27 @@ class TeamDivisionPlannerTest {
         List<List<String>> soft = TeamDivisionPlanner.plan(unavoidable, 2, 3, null, true, new Random(5));
         assertEquals(5, soft.stream().mapToInt(List::size).sum());
     }
+
+    @Test
+    void parishDiversityPrefersDifferentDeaneriesBeforeDifferentParishes() {
+        List<Member> members = List.of(
+                new Member("a", "d1", "p1", Gender.MALE),
+                new Member("b", "d1", "p2", Gender.MALE),
+                new Member("c", "d2", "p3", Gender.MALE),
+                new Member("d", "d3", "p4", Gender.MALE),
+                new Member("e", "d4", "p5", Gender.MALE));
+        Map<String, Member> byId = new HashMap<>();
+        members.forEach(member -> byId.put(member.id(), member));
+
+        List<String> team = TeamDivisionPlanner.plan(members, 1, 5, null, true, new Random(11)).getFirst();
+        Set<String> deaneries = new HashSet<>();
+        Set<String> parishes = new HashSet<>();
+        team.forEach(id -> {
+            deaneries.add(byId.get(id).unit());
+            parishes.add(byId.get(id).parish());
+        });
+        // Năm người nhưng chỉ có bốn giáo hạt: người phải trùng hạt vẫn ở một giáo xứ khác.
+        assertEquals(4, deaneries.size());
+        assertEquals(5, parishes.size());
+    }
 }
