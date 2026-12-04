@@ -166,8 +166,8 @@ final class TeamDivisionPlanner {
         }
     }
 
-    // Đội còn hạn ngạch giới tính này. Khi giới hạn đơn vị, dồn cùng đơn vị nhưng ưu tiên giáo xứ khác;
-    // khi chọn không trùng xứ, ưu tiên đội chưa có giáo xứ đó. Các ưu tiên là mềm để luôn chia đủ hồ sơ.
+    // Đội còn hạn ngạch giới tính này. Khi chọn không trùng xứ, ưu tiên theo thứ tự: khác giáo hạt, rồi khác giáo xứ.
+    // Các ưu tiên là mềm để luôn chia đủ hồ sơ.
     private static int pickTeam(int[] genderQuota, List<Set<String>> teamUnits, List<Set<String>> teamParishes,
                                 Integer maxUnits, String unit, String parish, boolean parishDiversity, Random random) {
         int best = -1;
@@ -183,7 +183,11 @@ final class TeamDivisionPlanner {
             } else if (maxUnits != null && teamUnits.get(t).size() < maxUnits) {
                 score = 4 + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
             } else if (parishDiversity) {
-                score = (teamParishes.get(t).contains(parish) ? 0 : 4) + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
+                boolean sameDeanery = teamUnits.get(t).contains(unit);
+                boolean sameParish = teamParishes.get(t).contains(parish);
+                // Khác giáo hạt luôn được chọn trước. Khi buộc trùng giáo hạt, xứ khác được chọn trước xứ đã có.
+                score = sameDeanery ? (sameParish ? 0 : 2) : 4;
+                score += genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
             } else {
                 score = random.nextDouble();
             }
