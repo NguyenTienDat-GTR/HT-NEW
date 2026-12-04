@@ -15,7 +15,8 @@ public class TeamDivideRequest {
     public enum NamingMode { SEQUENTIAL, CUSTOM }
 
     // RANDOM: chia ngẫu nhiên; UNIT_LIMIT: mỗi đội chỉ gồm hồ sơ của tối đa N đơn vị (giáo hạt với khóa giáo phận, giáo xứ với khóa giáo hạt).
-    public enum AssignmentMode { RANDOM, UNIT_LIMIT }
+    // PARISH_DIVERSITY: ưu tiên mỗi giáo xứ chỉ có một hồ sơ trong cùng đội; khi không thể thì giảm số lần trùng nhiều nhất có thể.
+    public enum AssignmentMode { RANDOM, UNIT_LIMIT, PARISH_DIVERSITY }
 
     @NotNull(message = "Số đội cần chia là bắt buộc")
     @Min(value = 1, message = "Số đội phải từ 1 trở lên")

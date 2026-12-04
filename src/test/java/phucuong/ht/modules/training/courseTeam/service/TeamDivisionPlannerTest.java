@@ -23,7 +23,7 @@ class TeamDivisionPlannerTest {
         int index = 0;
         for (int d = 0; d < deaneries; d++) {
             for (int i = 0; i < perDeanery; i++) {
-                list.add(new Member("m" + index, "d" + d, index % femaleEvery == 0 ? Gender.FEMALE : Gender.MALE));
+                list.add(new Member("m" + index, "d" + d, "p" + d + "-" + i, index % femaleEvery == 0 ? Gender.FEMALE : Gender.MALE));
                 index++;
             }
         }
@@ -69,5 +69,43 @@ class TeamDivisionPlannerTest {
         assertThrows(IllegalArgumentException.class, () -> TeamDivisionPlanner.plan(members, 2, 12, null, new Random(1)));
         assertThrows(IllegalArgumentException.class, () -> TeamDivisionPlanner.plan(members, 2, 40, 2, new Random(1)));
         assertThrows(IllegalArgumentException.class, () -> TeamDivisionPlanner.plan(members, 100, 1, null, new Random(1)));
+    }
+
+    @Test
+    void unitLimitPrefersDifferentParishesWithinTheSameDeanery() {
+        List<Member> members = List.of(
+                new Member("a", "d1", "p1", Gender.MALE),
+                new Member("b", "d1", "p2", Gender.MALE),
+                new Member("c", "d1", "p3", Gender.MALE),
+                new Member("d", "d2", "p4", Gender.MALE),
+                new Member("e", "d2", "p5", Gender.MALE),
+                new Member("f", "d2", "p6", Gender.MALE));
+        Map<String, Member> byId = new HashMap<>();
+        members.forEach(member -> byId.put(member.id(), member));
+
+        List<List<String>> teams = TeamDivisionPlanner.plan(members, 2, 3, 2, new Random(3));
+        for (List<String> team : teams) {
+            Set<String> parishes = new HashSet<>();
+            team.forEach(id -> assertTrue(parishes.add(byId.get(id).parish()), "giáo xứ bị trùng trong đội: " + team));
+        }
+    }
+
+    @Test
+    void parishDiversityAvoidsDuplicateParishWhenPossibleAndStillAssignsEveryoneWhenNot() {
+        List<Member> possible = List.of(
+                new Member("a", "d1", "p1", Gender.MALE), new Member("b", "d1", "p1", Gender.MALE),
+                new Member("c", "d1", "p2", Gender.MALE), new Member("d", "d2", "p3", Gender.MALE));
+        List<List<String>> spread = TeamDivisionPlanner.plan(possible, 2, 2, null, true, new Random(5));
+        for (List<String> team : spread) {
+            long p1 = team.stream().filter(id -> id.equals("a") || id.equals("b")).count();
+            assertTrue(p1 <= 1, "có thể tránh trùng xứ nhưng vẫn trùng: " + team);
+        }
+
+        List<Member> unavoidable = List.of(
+                new Member("a", "d1", "p1", Gender.MALE), new Member("b", "d1", "p1", Gender.MALE),
+                new Member("c", "d1", "p1", Gender.MALE), new Member("d", "d1", "p1", Gender.MALE),
+                new Member("e", "d1", "p1", Gender.MALE));
+        List<List<String>> soft = TeamDivisionPlanner.plan(unavoidable, 2, 3, null, true, new Random(5));
+        assertEquals(5, soft.stream().mapToInt(List::size).sum());
     }
 }

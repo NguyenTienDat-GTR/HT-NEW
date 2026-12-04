@@ -108,7 +108,8 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
     private phucuong.ht.modules.training.courseInvitation.service.CourseInvitationAutoTrigger invitationAutoTrigger;
 
     // leader: huynh trưởng đã có hồ sơ; newLeader: thông tin để tạo mới (đúng một trong hai khác null).
-    record Parsed(ExcelRowData row, Leader leader, LeaderImportService.NewLeader newLeader, CourseResult result, BigDecimal score, String review,
+    // existingParticipation chỉ có khi import chia đội và huynh trưởng đã thuộc chính khóa đó.
+    record Parsed(ExcelRowData row, Leader leader, LeaderImportService.NewLeader newLeader, CourseParticipation existingParticipation, CourseResult result, BigDecimal score, String review,
                           boolean exception, String exceptionReason, String teamName, String note, String avatarFileName, String achievedLevel) {
     }
 
@@ -232,6 +233,14 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
         LocalDate registrationDate = run.registrationDate;
         boolean certificateRequired = run.certificateRequired;
         List<CourseParticipation> directlyApproved = run.directlyApproved;
+        if (item.existingParticipation() != null) {
+            // Import chia đội cho phép cập nhật đội của người đã có trong khóa, không động vào trạng thái hay dữ liệu tham dự khác.
+            CourseParticipation existing = item.existingParticipation();
+            existing.setTeamName(item.teamName());
+            existing.setUpdatedAt(now);
+            existing.setUpdatedBy(actor);
+            return;
+        }
         Leader leader = item.leader();
         if (leader == null) {
             // Huynh trưởng chưa có hồ sơ: tạo ngay trong cùng transaction (lỗi ở bất kỳ dòng nào thì rollback cả hồ sơ lẫn danh sách tham dự).
@@ -440,10 +449,10 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
         }
         // Đối chiếu danh tính (tên thánh, họ tên, ngày sinh, giáo xứ) với số điện thoại của từng dòng: cùng người / trùng số điện thoại / nghi trùng / người mới.
         LeaderDuplicateMatcher.Index existing = duplicateMatcher.load(phones, birthDates);
-        Set<UUID> alreadyInCourse = new HashSet<>();
+        Map<UUID, CourseParticipation> alreadyInCourse = new HashMap<>();
         for (CourseParticipation existingParticipation : courseParticipationRepository.findAllByCourseCode(course.getCourseCode())) {
             if (existingParticipation.getLeader() != null) {
-                alreadyInCourse.add(existingParticipation.getLeader().getId());
+                alreadyInCourse.put(existingParticipation.getLeader().getId(), existingParticipation);
             }
         }
         // Giáo hạt / giáo xứ phải có sẵn trong hệ thống; giáo xứ ngoài giáo hạt (khóa giáo hạt) hoặc giáo phận (khóa giáo phận) của khóa bị báo ở parishProblems.
@@ -462,6 +471,7 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
             String phone = row.phone(COL_PHONE);
             Leader leader = null;
             LeaderImportService.NewLeader newLeader = null;
+            CourseParticipation existingParticipation = null;
             // Hồ sơ nghi trùng chờ xác nhận: dòng vẫn được kiểm tra đủ các cột nhưng chưa ghi.
             ImportDuplicate pendingDuplicate = null;
             if (phone == null) {
@@ -506,8 +516,15 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
                 if (!leaderInCourseScope(leader, course)) {
                     row.error(errors, COL_EMAIL + " / " + COL_PHONE, course.getDeanery() != null
                             ? "Huynh trưởng không thuộc giáo hạt của khóa" : "Huynh trưởng không thuộc giáo phận của khóa");
-                } else if (alreadyInCourse.contains(leader.getId())) {
-                    row.error(errors, COL_EMAIL + " / " + COL_PHONE, "Huynh trưởng đã có hồ sơ đăng ký / tham dự của khóa");
+                } else if (alreadyInCourse.containsKey(leader.getId())) {
+                    if (withTeam) {
+                        existingParticipation = alreadyInCourse.get(leader.getId());
+                        if (!seen.add(leader.getId())) {
+                            row.error(errors, COL_EMAIL + " / " + COL_PHONE, "Huynh trưởng xuất hiện nhiều lần trong file");
+                        }
+                    } else {
+                        row.error(errors, COL_EMAIL + " / " + COL_PHONE, "Huynh trưởng đã có hồ sơ đăng ký / tham dự của khóa");
+                    }
                 } else if (!seen.add(leader.getId())) {
                     row.error(errors, COL_EMAIL + " / " + COL_PHONE, "Huynh trưởng xuất hiện nhiều lần trong file");
                 }
@@ -567,7 +584,7 @@ public class PastCourseParticipantImportService extends AbstractExcelImporter<Pa
                 continue;
             }
             if (leader != null || newLeader != null) {
-                result.add(new Parsed(row, leader, newLeader, courseResult, score, review, exceptionRow, exceptionReason, teamName, note, avatarFileName,
+                result.add(new Parsed(row, leader, newLeader, existingParticipation, courseResult, score, review, exceptionRow, exceptionReason, teamName, note, avatarFileName,
                         achievedLevel));
             } else if (pendingDuplicate != null) {
                 run.duplicates.add(pendingDuplicate);

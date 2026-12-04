@@ -133,11 +133,12 @@ public class CourseTeamService {
         Map<String, CourseParticipation> byId = new LinkedHashMap<>();
         for (CourseParticipation participant : participants) {
             byId.put(participant.getId(), participant);
-            members.add(new TeamDivisionPlanner.Member(participant.getId(), unitKeyOf(participant, deaneryManaged), genderOf(participant)));
+            members.add(new TeamDivisionPlanner.Member(participant.getId(), unitKeyOf(participant, deaneryManaged), parishKeyOf(participant), genderOf(participant)));
         }
         List<List<String>> plan;
         try {
-            plan = TeamDivisionPlanner.plan(members, teamCount, request.getTeamSize(), maxUnits, new Random());
+            plan = TeamDivisionPlanner.plan(members, teamCount, request.getTeamSize(), maxUnits,
+                    request.getAssignmentMode() == TeamDivideRequest.AssignmentMode.PARISH_DIVERSITY, new Random());
         } catch (IllegalArgumentException exception) {
             throw commonValidationHelper.validationError(exception.getMessage());
         }
@@ -300,6 +301,11 @@ public class CourseTeamService {
             return String.valueOf(leader.getParish().getId());
         }
         return leader.getParish().getDeanery() == null ? "" : String.valueOf(leader.getParish().getDeanery().getId());
+    }
+
+    private static String parishKeyOf(CourseParticipation participant) {
+        Leader leader = participant.getLeader();
+        return leader == null || leader.getParish() == null ? "" : String.valueOf(leader.getParish().getId());
     }
 
     private static TeamDivisionPlanner.Gender genderOf(CourseParticipation participant) {

@@ -18,7 +18,7 @@ final class TeamDivisionPlanner {
 
     enum Gender { FEMALE, MALE, OTHER }
 
-    record Member(String id, String unit, Gender gender) {
+    record Member(String id, String unit, String parish, Gender gender) {
     }
 
     private static final int MAX_ATTEMPTS = 300;
@@ -29,6 +29,11 @@ final class TeamDivisionPlanner {
 
     /** Trả về danh sách id hồ sơ của từng đội (theo thứ tự đội). Ném IllegalArgumentException (thông báo tiếng Việt) khi không chia được. */
     static List<List<String>> plan(List<Member> members, int teamCount, int teamSize, Integer maxUnitsPerTeam, Random random) {
+        return plan(members, teamCount, teamSize, maxUnitsPerTeam, false, random);
+    }
+
+    static List<List<String>> plan(List<Member> members, int teamCount, int teamSize, Integer maxUnitsPerTeam,
+                                   boolean parishDiversity, Random random) {
         int total = members.size();
         if (total == 0) {
             throw new IllegalArgumentException("Danh sách tham dự chưa có hồ sơ nào để chia đội");
@@ -47,8 +52,8 @@ final class TeamDivisionPlanner {
                         + (long) teamCount * maxUnitsPerTeam + " đơn vị; hãy tăng số đơn vị tối đa mỗi đội hoặc tăng số đội");
             }
         }
-        for (int attempt = 0; attempt < (maxUnitsPerTeam == null ? 1 : MAX_ATTEMPTS); attempt++) {
-            List<List<String>> result = tryPlan(members, teamCount, maxUnitsPerTeam, random);
+        for (int attempt = 0; attempt < (maxUnitsPerTeam == null && !parishDiversity ? 1 : MAX_ATTEMPTS); attempt++) {
+            List<List<String>> result = tryPlan(members, teamCount, maxUnitsPerTeam, parishDiversity, random);
             if (result != null) {
                 return result;
             }
@@ -57,7 +62,7 @@ final class TeamDivisionPlanner {
                 + " đơn vị với sĩ số và tỉ lệ nam nữ cân bằng; hãy tăng số đơn vị tối đa mỗi đội");
     }
 
-    private static List<List<String>> tryPlan(List<Member> members, int teamCount, Integer maxUnits, Random random) {
+    private static List<List<String>> tryPlan(List<Member> members, int teamCount, Integer maxUnits, boolean parishDiversity, Random random) {
         int total = members.size();
         int[] capacity = new int[teamCount];
         int base = total / teamCount;
@@ -87,23 +92,26 @@ final class TeamDivisionPlanner {
             remainingTotal -= count;
         }
 
-        // Gom hồ sơ theo đơn vị rồi theo giới tính; khi giới hạn đơn vị, đơn vị đông xếp trước để dễ dồn vào cùng đội.
+        // Gom theo đơn vị khi giới hạn số đơn vị; chế độ không trùng xứ gom theo giáo xứ để phân tán từng xứ trước.
         Map<String, Map<Gender, List<Member>>> byUnit = new HashMap<>();
         for (Member member : members) {
-            byUnit.computeIfAbsent(maxUnits == null ? "" : member.unit(), key -> new HashMap<>())
-                    .computeIfAbsent(member.gender(), key -> new ArrayList<>()).add(member);
+            String key = maxUnits != null ? member.unit() : parishDiversity ? member.parish() : "";
+            byUnit.computeIfAbsent(key, ignored -> new HashMap<>())
+                    .computeIfAbsent(member.gender(), ignored -> new ArrayList<>()).add(member);
         }
         List<String> units = new ArrayList<>(byUnit.keySet());
         Collections.shuffle(units, random);
-        if (maxUnits != null) {
+        if (maxUnits != null || parishDiversity) {
             units.sort((left, right) -> Integer.compare(size(byUnit.get(right)), size(byUnit.get(left))));
         }
 
         List<List<String>> teams = new ArrayList<>();
         List<Set<String>> teamUnits = new ArrayList<>();
+        List<Set<String>> teamParishes = new ArrayList<>();
         for (int t = 0; t < teamCount; t++) {
             teams.add(new ArrayList<>());
             teamUnits.add(new HashSet<>());
+            teamParishes.add(new HashSet<>());
         }
         for (String unit : units) {
             for (Gender gender : ALLOCATION_ORDER) {
@@ -113,13 +121,14 @@ final class TeamDivisionPlanner {
                 }
                 Collections.shuffle(bucket, random);
                 for (Member member : bucket) {
-                    int team = pickTeam(quota[gender.ordinal()], teamUnits, maxUnits, unit, random);
+                    int team = pickTeam(quota[gender.ordinal()], teamUnits, teamParishes, maxUnits, member.unit(), member.parish(), parishDiversity, random);
                     if (team < 0) {
                         return null;
                     }
                     quota[gender.ordinal()][team]--;
                     teams.get(team).add(member.id());
-                    teamUnits.get(team).add(unit);
+                    teamUnits.get(team).add(member.unit());
+                    teamParishes.get(team).add(member.parish());
                 }
             }
         }
@@ -157,8 +166,10 @@ final class TeamDivisionPlanner {
         }
     }
 
-    // Đội còn hạn ngạch giới tính này; ưu tiên đội đã có đơn vị của hồ sơ, sau đó đội còn nhiều chỗ nhất (và còn được thêm đơn vị mới).
-    private static int pickTeam(int[] genderQuota, List<Set<String>> teamUnits, Integer maxUnits, String unit, Random random) {
+    // Đội còn hạn ngạch giới tính này. Khi giới hạn đơn vị, dồn cùng đơn vị nhưng ưu tiên giáo xứ khác;
+    // khi chọn không trùng xứ, ưu tiên đội chưa có giáo xứ đó. Các ưu tiên là mềm để luôn chia đủ hồ sơ.
+    private static int pickTeam(int[] genderQuota, List<Set<String>> teamUnits, List<Set<String>> teamParishes,
+                                Integer maxUnits, String unit, String parish, boolean parishDiversity, Random random) {
         int best = -1;
         double bestScore = -1;
         for (int t = 0; t < genderQuota.length; t++) {
@@ -166,14 +177,15 @@ final class TeamDivisionPlanner {
                 continue;
             }
             double score;
-            if (maxUnits == null) {
-                score = random.nextDouble();
-            } else if (teamUnits.get(t).contains(unit)) {
-                score = 2 + genderQuota[t] + random.nextDouble() * 0.5;
-            } else if (teamUnits.get(t).size() < maxUnits) {
-                score = 1 + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
+            if (maxUnits != null && teamUnits.get(t).contains(unit)) {
+                // Cùng đơn vị nhưng khác giáo xứ tốt nhất; nếu trùng giáo xứ, chỉ dùng sau khi không còn đội phù hợp khác.
+                score = (teamParishes.get(t).contains(parish) ? 2 : 6) + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
+            } else if (maxUnits != null && teamUnits.get(t).size() < maxUnits) {
+                score = 4 + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
+            } else if (parishDiversity) {
+                score = (teamParishes.get(t).contains(parish) ? 0 : 4) + genderQuota[t] / 1000.0 + random.nextDouble() * 0.0005;
             } else {
-                continue;
+                score = random.nextDouble();
             }
             if (score > bestScore) {
                 bestScore = score;

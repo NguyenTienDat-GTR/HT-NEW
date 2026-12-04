@@ -252,11 +252,11 @@ public final class ImportTemplates {
                 "2. Chỉ có một sheet dữ liệu \"" + PARTICIPANTS_SHEET + "\" (sheet đầu tiên), không có sheet Ngoại lệ; điền từ dòng 2 và xóa các dòng ví dụ trước khi import.",
                 "3. MỌI DÒNG đều phải nhập đủ các cột (tiêu đề màu đỏ), chỉ được để trống cột Email và Cấp độ: Số điện thoại, Tên thánh, Họ và tên, Ngày sinh, Giới tính, Giáo hạt, Giáo xứ, Tên đội (tối đa 150 ký tự).",
                 "4. Số điện thoại là bắt buộc, Email không bắt buộc; cả hai là duy nhất trong hệ thống. "
-                        + DUPLICATE_RULES + " Người đã có thì chỉ được thêm vào khóa (không tạo mới, không sửa hồ sơ); chọn \"hai người khác nhau\" thì tạo hồ sơ mới rồi thêm vào khóa.",
-                "5. Hồ sơ được import mặc định là ĐÃ DUYỆT đăng ký: vào thẳng danh sách tham dự của khóa và gắn vào đội theo cột Tên đội. Hệ thống không kiểm tra điều kiện tham dự của khóa ở bước này.",
+                        + DUPLICATE_RULES + " Người đã có nhưng chưa thuộc khóa thì được thêm vào khóa (không tạo mới, không sửa hồ sơ); chọn \"hai người khác nhau\" thì tạo hồ sơ mới rồi thêm vào khóa.",
+                "5. Hồ sơ được import mặc định là ĐÃ DUYỆT đăng ký: vào thẳng danh sách tham dự của khóa và gắn vào đội theo cột Tên đội. Nếu huynh trưởng đã có trong khóa thì hệ thống chỉ cập nhật Tên đội, không báo lỗi trùng và không đổi trạng thái, điểm, kết quả hay thông tin hồ sơ. Hệ thống không kiểm tra điều kiện tham dự của khóa ở bước này.",
                 "6. Ngày sinh theo dạng dd/MM/yyyy; Giới tính chọn Nam hoặc Nữ; Số điện thoại gồm 10 chữ số và bắt đầu bằng 0; Cấp độ chọn từ sheet \"" + LOOKUP_SHEET + "\" (để trống là Chưa có cấp).",
                 "7. Giáo hạt và Giáo xứ (cột Giáo xứ cũng nhận tên giáo họ / giáo điểm) phải ĐÃ CÓ trong hệ thống, giáo xứ phải thuộc đúng giáo hạt đã nhập và thuộc giáo phận (khóa giáo phận) hoặc giáo hạt (khóa giáo hạt) của khóa; giáo xứ phải đang hoạt động.",
-                "8. Một huynh trưởng chỉ xuất hiện một lần trong cả file; huynh trưởng đã có hồ sơ đăng ký / tham dự của khóa sẽ báo lỗi.",
+                "8. Một huynh trưởng chỉ xuất hiện một lần trong file. Huynh trưởng đã có hồ sơ đăng ký / tham dự của khóa sẽ được cập nhật Tên đội; các dòng trùng người trong chính file vẫn báo lỗi.",
                 "9. Chỉ cần một dòng lỗi thì toàn bộ file không được lưu (kể cả huynh trưởng mới); lỗi được báo rõ sheet, dòng, cột ở khay tác vụ để sửa rồi import lại. Mỗi lần import tối đa 5.000 dòng.",
                 "10. Cột \"Ghi chú\" là TÙY CHỌN (có thể bỏ trống, tối đa 1.000 ký tự): ghi chú của hồ sơ đăng ký, hiển thị ở danh sách tham dự và sửa được sau khi import.",
                 avatarGuide(11, false));
